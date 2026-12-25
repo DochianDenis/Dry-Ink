@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cream notebook page -->
+    <path
+        android:fillColor="#FAF6EE"
+        android:pathData="M31,26 L71,26 Q75,26 75,30 L75,78 Q75,82 71,82 L31,82 L31,26 Z" />
+    <!-- Spine edge shadow -->
+    <path
+        android:fillColor="#E2D8C7"
+        android:pathData="M31,26 L36,26 L36,82 L31,82 Z" />
+    <!-- Ruled lines -->
+    <path
+        android:fillColor="#D5C8B3"
+        android:pathData="M41,40h28v1.6h-28z" />
+    <path
+        android:fillColor="#D5C8B3"
+        android:pathData="M41,50h28v1.6h-28z" />
+    <path
+        android:fillColor="#D5C8B3"
+        android:pathData="M41,60h28v1.6h-28z" />
+    <path
+        android:fillColor="#D5C8B3"
+        android:pathData="M41,70h22v1.6h-22z" />
+    <!-- Ink stroke / completed task accent -->
+    <path
+        android:fillColor="#24201C"
+        android:pathData="M41,47.5h19v2.4h-19z" />
+    <path
+        android:fillColor="#8E3B3B"
+        android:pathData="M41,57.5h24v2.4h-24z" />
+</vector>
