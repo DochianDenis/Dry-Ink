@@ -24,3 +24,40 @@ data class CalendarDaySummary(
     val hasTasks: Boolean get() = totalTasks > 0
     val allCompleted: Boolean get() = totalTasks > 0 && completedTasks >= totalTasks
 }
+
+enum class AppTheme(
+    val id: String,
+    val displayName: String,
+    val description: String,
+) {
+    CLASSIC_PAPER(
+        id = "classic_paper",
+        displayName = "Classic Paper",
+        description = "Warm cream pages with archival ink",
+    ),
+    ;
+
+    companion object {
+        fun fromId(id: String?): AppTheme =
+            entries.firstOrNull { it.id == id } ?: CLASSIC_PAPER
+    }
+}
+
+data class DayPageRecord(
+    val date: LocalDate,
+    val rowCount: Int,
+)
+
+data class RowCountSettingEntry(
+    val effectiveFromDate: LocalDate,
+    val rowCount: Int,
+)
+
+data class NotebookBackup(
+    val tasks: List<TaskEntry>,
+    val dayPages: List<DayPageRecord>,
+    val rowCountHistory: List<RowCountSettingEntry>,
+) {
+    val taskCount: Int get() = tasks.size
+    val dayCount: Int get() = tasks.map { it.date }.toSet().size
+}

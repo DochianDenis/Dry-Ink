@@ -7,9 +7,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.denis.dryink.ui.notebook.NotebookRoute
+import com.denis.dryink.ui.DryInkApp
 import com.denis.dryink.ui.notebook.NotebookViewModel
-import com.denis.dryink.ui.theme.DryInkTheme
+import com.denis.dryink.ui.settings.SettingsViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,12 +23,19 @@ class MainActivity : ComponentActivity() {
         val app = application as DryInkApplication
 
         setContent {
-            DryInkTheme {
-                val viewModel: NotebookViewModel = viewModel(
-                    factory = NotebookViewModel.factory(app.repository),
-                )
-                NotebookRoute(viewModel = viewModel)
-            }
+            val notebookViewModel: NotebookViewModel = viewModel(
+                factory = NotebookViewModel.factory(app.repository),
+            )
+            val settingsViewModel: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.factory(
+                    repository = app.repository,
+                    themePreferences = app.themePreferences,
+                ),
+            )
+            DryInkApp(
+                notebookViewModel = notebookViewModel,
+                settingsViewModel = settingsViewModel,
+            )
         }
     }
 }

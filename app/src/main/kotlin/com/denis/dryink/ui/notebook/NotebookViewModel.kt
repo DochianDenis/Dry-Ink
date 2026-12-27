@@ -82,14 +82,20 @@ class NotebookViewModel(
         }
 
         val writtenTasks = meta.dayPage.tasksByRow.values
+        val filledRowIndices = meta.dayPage.tasksByRow.keys
+        val allRowsFilled = NotebookRules.areAllRowsFilled(rowCount, filledRowIndices)
+
         NotebookUiState(
             selectedDate = meta.selectedDate,
             today = meta.today,
             isReadOnly = readOnly,
             rowCount = rowCount,
+            minRows = NotebookRules.MIN_ROWS,
             maxRows = NotebookRules.MAX_ROWS,
             rows = rows,
-            canAddRow = NotebookRules.canAddRow(rowCount, meta.selectedDate, meta.today),
+            allRowsFilled = allRowsFilled,
+            canAddRow = NotebookRules.canAddRow(rowCount, filledRowIndices, meta.selectedDate, meta.today),
+            canRemoveRow = NotebookRules.canRemoveRow(rowCount, filledRowIndices, meta.selectedDate, meta.today),
             completedCount = writtenTasks.count { it.isCompleted },
             totalWrittenCount = writtenTasks.size,
             isCalendarOpen = isCalendarOpen,
@@ -209,6 +215,31 @@ class NotebookViewModel(
         }
     }
 
+    fun stopEditing() {
+        editingRowFlow.value = null
+    }
+
+    fun clearTransientState() {
+        editingRowFlow.value = null
+        draftsFlow.value = emptyMap()
+        isCalendarOpenFlow.value = false
+    }
+
+    fun onDefaultRowCountChanged(newRowCount: Int) {
+        val today = todayFlow.value
+        draftsFlow.update { current ->
+            current.filterKeys { (draftDate, rowIdx) ->
+                draftDate.isBefore(today) || rowIdx < newRowCount
+            }
+        }
+        if (!selectedDateFlow.value.isBefore(today)) {
+            val editing = editingRowFlow.value
+            if (editing != null && editing >= newRowCount) {
+                editingRowFlow.value = null
+            }
+        }
+    }
+
     fun addRow() {
         val date = selectedDateFlow.value
         val today = todayFlow.value
@@ -216,6 +247,38 @@ class NotebookViewModel(
 
         viewModelScope.launch {
             repository.addRow(date = date, today = today)
+        }
+    }
+
+    fun removeRow() {
+        val date = selectedDateFlow.value
+        val today = todayFlow.value
+        if (NotebookRules.isReadOnly(date, today)) return
+
+        viewModelScope.launch {
+            val removedIndex = repository.removeRow(date = date, today = today)
+            if (removedIndex != null) {
+                draftsFlow.update { current ->
+                    buildMap {
+                        for ((key, value) in current) {
+                            val (draftDate, rowIdx) = key
+                            when {
+                                draftDate != date -> put(key, value)
+                                rowIdx < removedIndex -> put(key, value)
+                                rowIdx > removedIndex -> put(draftDate to (rowIdx - 1), value)
+                            }
+                        }
+                    }
+                }
+                editingRowFlow.update { editing ->
+                    when {
+                        editing == null -> null
+                        editing == removedIndex -> null
+                        editing > removedIndex -> editing - 1
+                        else -> editing
+                    }
+                }
+            }
         }
     }
 
@@ -239,8 +302,12 @@ class NotebookViewModel(
             today = today,
             isReadOnly = false,
             rowCount = NotebookRules.DEFAULT_ROWS,
+            minRows = NotebookRules.MIN_ROWS,
+            maxRows = NotebookRules.MAX_ROWS,
             rows = (0 until NotebookRules.DEFAULT_ROWS).map { NotebookRowUi.Empty(rowIndex = it) },
-            canAddRow = true,
+            allRowsFilled = false,
+            canAddRow = false,
+            canRemoveRow = true,
             calendarMonth = YearMonth.from(today),
         )
 

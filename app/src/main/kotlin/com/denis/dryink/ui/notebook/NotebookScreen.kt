@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.denis.dryink.domain.CalendarDaySummary
+import com.denis.dryink.ui.components.DryInkIcons
 import com.denis.dryink.ui.notebook.components.DateHeaderBar
 import com.denis.dryink.ui.notebook.components.NotebookCalendarContent
 import com.denis.dryink.ui.notebook.components.NotebookCalendarSheet
@@ -69,6 +70,7 @@ import java.time.YearMonth
 fun NotebookRoute(
     viewModel: NotebookViewModel,
     modifier: Modifier = Modifier,
+    applySystemInsets: Boolean = true,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -92,6 +94,8 @@ fun NotebookRoute(
         onCommitRow = viewModel::commitRow,
         onToggleCompleted = viewModel::toggleTaskCompleted,
         onAddRow = viewModel::addRow,
+        onRemoveRow = viewModel::removeRow,
+        applySystemInsets = applySystemInsets,
         modifier = modifier,
     )
 }
@@ -112,7 +116,9 @@ fun NotebookScreen(
     onCommitRow: (Int) -> Unit,
     onToggleCompleted: (Int) -> Unit,
     onAddRow: () -> Unit,
+    onRemoveRow: () -> Unit,
     modifier: Modifier = Modifier,
+    applySystemInsets: Boolean = true,
 ) {
     val swipeThresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
     val isAnyRowEditing = state.rows.any { it is NotebookRowUi.Empty && it.isEditing }
@@ -121,9 +127,16 @@ fun NotebookScreen(
         modifier = modifier
             .fillMaxSize()
             .background(CoverDesk)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
+            .then(
+                if (applySystemInsets) {
+                    Modifier
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .imePadding()
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         // Moleskine-style pocket notebook page card (straight left spine, rounded right corners)
@@ -232,10 +245,14 @@ fun NotebookScreen(
 
                                 PageFooter(
                                     isReadOnly = pageState.isReadOnly,
+                                    allRowsFilled = pageState.allRowsFilled,
                                     canAddRow = pageState.canAddRow,
+                                    canRemoveRow = pageState.canRemoveRow,
                                     rowCount = pageState.rowCount,
+                                    minRows = pageState.minRows,
                                     maxRows = pageState.maxRows,
                                     onAddRow = onAddRow,
+                                    onRemoveRow = onRemoveRow,
                                 )
                             }
                         }
@@ -276,10 +293,14 @@ fun NotebookScreen(
 @Composable
 private fun PageFooter(
     isReadOnly: Boolean,
+    allRowsFilled: Boolean,
     canAddRow: Boolean,
+    canRemoveRow: Boolean,
     rowCount: Int,
+    minRows: Int,
     maxRows: Int,
     onAddRow: () -> Unit,
+    onRemoveRow: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -332,9 +353,42 @@ private fun PageFooter(
                 }
             }
 
-            else -> {
+            canRemoveRow -> {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(role = Role.Button, onClick = onRemoveRow)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = DryInkIcons.Remove,
+                        contentDescription = null,
+                        tint = InkSecondary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Remove line ($rowCount/$maxRows)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = InkSecondary,
+                    )
+                }
+            }
+
+            allRowsFilled && rowCount >= maxRows -> {
                 Text(
                     text = "Page full · $rowCount/$maxRows lines",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontStyle = FontStyle.Italic,
+                    ),
+                    color = InkMuted,
+                )
+            }
+
+            else -> {
+                Text(
+                    text = "Minimum $minRows lines · Fill all to add more",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontStyle = FontStyle.Italic,
                     ),
@@ -366,7 +420,9 @@ fun NotebookTodayPreview() {
                     NotebookRowUi.Empty(6),
                     NotebookRowUi.Empty(7),
                 ),
-                canAddRow = true,
+                allRowsFilled = false,
+                canAddRow = false,
+                canRemoveRow = true,
                 completedCount = 1,
                 totalWrittenCount = 3,
             ),
@@ -383,6 +439,7 @@ fun NotebookTodayPreview() {
             onCommitRow = {},
             onToggleCompleted = {},
             onAddRow = {},
+            onRemoveRow = {},
         )
     }
 }
@@ -409,7 +466,9 @@ fun NotebookArchivePreview() {
                     NotebookRowUi.Empty(6),
                     NotebookRowUi.Empty(7),
                 ),
+                allRowsFilled = false,
                 canAddRow = false,
+                canRemoveRow = false,
                 completedCount = 2,
                 totalWrittenCount = 3,
             ),
@@ -426,6 +485,7 @@ fun NotebookArchivePreview() {
             onCommitRow = {},
             onToggleCompleted = {},
             onAddRow = {},
+            onRemoveRow = {},
         )
     }
 }
