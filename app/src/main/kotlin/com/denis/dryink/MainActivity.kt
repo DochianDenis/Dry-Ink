@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.denis.dryink.ui.DryInkApp
 import com.denis.dryink.ui.notebook.NotebookViewModel
 import com.denis.dryink.ui.settings.SettingsViewModel
+import com.denis.dryink.ui.statistics.StatisticsViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,6 +27,9 @@ class MainActivity : ComponentActivity() {
             val notebookViewModel: NotebookViewModel = viewModel(
                 factory = NotebookViewModel.factory(app.repository),
             )
+            val statisticsViewModel: StatisticsViewModel = viewModel(
+                factory = StatisticsViewModel.factory(app.repository),
+            )
             val settingsViewModel: SettingsViewModel = viewModel(
                 factory = SettingsViewModel.factory(
                     repository = app.repository,
@@ -34,6 +38,7 @@ class MainActivity : ComponentActivity() {
             )
             DryInkApp(
                 notebookViewModel = notebookViewModel,
+                statisticsViewModel = statisticsViewModel,
                 settingsViewModel = settingsViewModel,
             )
         }

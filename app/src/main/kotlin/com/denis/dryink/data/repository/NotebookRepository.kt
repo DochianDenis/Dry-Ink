@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface NotebookRepository {
     fun observeDayPage(date: LocalDate): Flow<DayPageData>
+    fun observeDaySummaries(startDate: LocalDate, endDate: LocalDate): Flow<Map<LocalDate, CalendarDaySummary>>
     fun observeMonthSummaries(yearMonth: YearMonth): Flow<Map<LocalDate, CalendarDaySummary>>
     fun observeDefaultRowCount(): Flow<Int>
     suspend fun setDefaultRowCount(rowCount: Int, today: LocalDate): Boolean

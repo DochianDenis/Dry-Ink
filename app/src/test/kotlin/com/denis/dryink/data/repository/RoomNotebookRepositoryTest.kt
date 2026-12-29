@@ -199,6 +199,35 @@ class RoomNotebookRepositoryTest {
         assertEquals(5, restoredToday.rowCount)
         assertEquals(6, repo.observeDefaultRowCount().first())
     }
+
+    @Test
+    fun observeDaySummaries_returnsInclusiveRangeOnlyAndExcludesEmptyPages() = runTest {
+        val dao = InMemoryNotebookDao()
+        val repo = RoomNotebookRepository(dao, clockMillis = { 1000L })
+
+        // Task before range (dec25)
+        assertTrue(repo.commitTask(dec25, 0, "Before range", today = dec25))
+        // Tasks inside range (dec26..dec28)
+        assertTrue(repo.commitTask(dec26, 0, "In range 1", today = dec26))
+        assertTrue(repo.toggleTaskCompleted(dec26, 0, today = dec26))
+        assertTrue(repo.commitTask(dec26, 1, "In range 2", today = dec26))
+        // Empty customized page on dec27 (must not appear in task summaries)
+        assertEquals(7, repo.removeRow(dec27, today = dec27))
+        // Task at upper bound (dec28)
+        assertTrue(repo.commitTask(dec28, 0, "At end bound", today = dec28))
+        // Task after range (dec29)
+        assertTrue(repo.commitTask(dec29, 0, "After range", today = dec29))
+
+        val summaries = repo.observeDaySummaries(dec26, dec28).first()
+        assertEquals(setOf(dec26, dec28), summaries.keys)
+        assertEquals(2, summaries.getValue(dec26).totalTasks)
+        assertEquals(1, summaries.getValue(dec26).completedTasks)
+        assertEquals(1, summaries.getValue(dec28).totalTasks)
+        assertEquals(0, summaries.getValue(dec28).completedTasks)
+
+        // Inverted range returns empty cleanly
+        assertTrue(repo.observeDaySummaries(dec29, dec26).first().isEmpty())
+    }
 }
 
 /**
@@ -277,7 +306,7 @@ internal class InMemoryNotebookDao : NotebookDao {
         }
     }
 
-    override fun observeMonthSummaries(
+    override fun observeDaySummaries(
         startEpochDay: Long,
         endEpochDay: Long,
     ): Flow<List<CalendarDaySummaryTuple>> = state.map { s ->
