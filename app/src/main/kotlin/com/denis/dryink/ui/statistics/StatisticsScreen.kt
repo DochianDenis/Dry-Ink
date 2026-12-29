@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -44,25 +44,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.denis.dryink.domain.AppTheme
 import com.denis.dryink.domain.PeriodStatistics
 import com.denis.dryink.domain.StatisticsCalculator
 import com.denis.dryink.domain.StatisticsPeriod
 import com.denis.dryink.ui.AppTab
 import com.denis.dryink.ui.DryInkBottomTabBar
-import com.denis.dryink.ui.theme.ArchiveTint
-import com.denis.dryink.ui.theme.CompletedSage
-import com.denis.dryink.ui.theme.CoverDesk
+import com.denis.dryink.ui.theme.DryInkColors
 import com.denis.dryink.ui.theme.DryInkTheme
-import com.denis.dryink.ui.theme.HeaderDoubleRule
-import com.denis.dryink.ui.theme.InkBlueAccent
-import com.denis.dryink.ui.theme.InkBlueSoft
-import com.denis.dryink.ui.theme.InkMuted
-import com.denis.dryink.ui.theme.InkPrimary
-import com.denis.dryink.ui.theme.InkSecondary
-import com.denis.dryink.ui.theme.PaperBorder
-import com.denis.dryink.ui.theme.PaperCream
-import com.denis.dryink.ui.theme.PaperSpineShadow
-import com.denis.dryink.ui.theme.RuledLine
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -125,17 +114,13 @@ fun StatisticsScreen(
     modifier: Modifier = Modifier,
     applySystemInsets: Boolean = false,
 ) {
-    val pageShape = RoundedCornerShape(
-        topStart = 4.dp,
-        bottomStart = 4.dp,
-        topEnd = 16.dp,
-        bottomEnd = 16.dp,
-    )
+    val colors = DryInkTheme.colors
+    val pageShape = RoundedCornerShape(16.dp)
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(CoverDesk)
+            .background(colors.coverDesk)
             .then(
                 if (applySystemInsets) {
                     Modifier
@@ -158,45 +143,29 @@ fun StatisticsScreen(
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 shape = pageShape,
-                color = PaperCream,
-                shadowElevation = 4.dp,
-                border = BorderStroke(1.dp, PaperBorder),
+                color = colors.paperSurface,
+                shadowElevation = if (colors.isDark) 0.dp else 4.dp,
+                border = BorderStroke(1.dp, colors.paperBorder),
             ) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    // Subtle left notebook spine shadow strip matching Notebook & Settings
-                    Box(
-                        modifier = Modifier
-                            .width(8.dp)
-                            .fillMaxHeight()
-                            .background(PaperSpineShadow),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(PaperBorder.copy(alpha = 0.7f)),
+                Column(modifier = Modifier.fillMaxSize()) {
+                    StatisticsPageHeader(
+                        today = state.today,
+                        isLandscapeShort = isLandscapeShort,
+                        isCompactScreen = isCompactScreen,
                     )
 
-                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        StatisticsPageHeader(
-                            today = state.today,
-                            isLandscapeShort = isLandscapeShort,
-                            isCompactScreen = isCompactScreen,
-                        )
+                    // Classic double ruled header separator
+                    HorizontalDivider(thickness = 1.dp, color = colors.headerDoubleRule)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    HorizontalDivider(thickness = 0.75.dp, color = colors.ruledLine)
 
-                        // Classic double ruled header separator
-                        HorizontalDivider(thickness = 1.dp, color = HeaderDoubleRule)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        HorizontalDivider(thickness = 0.75.dp, color = RuledLine)
-
-                        // Non-scrolling responsive grid that guarantees all 7 periods fit on screen
-                        StatisticsPeriodGrid(
-                            state = state,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                        )
-                    }
+                    // Non-scrolling responsive grid that guarantees all 7 periods fit on screen
+                    StatisticsPeriodGrid(
+                        state = state,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -209,13 +178,14 @@ private fun StatisticsPageHeader(
     isLandscapeShort: Boolean,
     isCompactScreen: Boolean,
 ) {
+    val colors = DryInkTheme.colors
     val subtitle = "Through ${today.format(HeaderDateFormatter)}"
     if (isLandscapeShort) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -223,17 +193,25 @@ private fun StatisticsPageHeader(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = InkPrimary,
+                color = colors.inkPrimary,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "·",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.inkMuted,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontStyle = FontStyle.Italic,
                 ),
-                color = InkMuted,
+                color = colors.inkMuted,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     } else {
@@ -242,11 +220,13 @@ private fun StatisticsPageHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = headerPadV),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = "Statistics",
                 style = MaterialTheme.typography.headlineSmall,
-                color = InkPrimary,
+                color = colors.inkPrimary,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -256,7 +236,8 @@ private fun StatisticsPageHeader(
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontStyle = FontStyle.Italic,
                 ),
-                color = InkMuted,
+                color = colors.inkMuted,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -401,7 +382,7 @@ private fun StatisticsPeriodGrid(
                 bodyHeight < 540.dp -> 10.dp
                 else -> 12.dp
             }
-            val heroWeight = 1.04f
+            val heroWeight = 1.15f
             val totalWeight = heroWeight + 3f
             val availableHeight = (bodyHeight - padV * 2 - gap * 3).coerceAtLeast(0.dp)
             val heroCardHeight = availableHeight * (heroWeight / totalWeight)
@@ -510,12 +491,14 @@ private fun HeroPeriodCard(
     fontScale: Float,
     modifier: Modifier = Modifier,
 ) {
-    val accentColor = statAccentColor(stat)
-    val ratioColor = if (stat.hasTasks) InkSecondary else InkMuted
+    val colors = DryInkTheme.colors
+    val accentColor = statAccentColor(stat, colors)
+    val ratioColor = if (stat.hasTasks) colors.inkSecondary else colors.inkMuted
     val effectiveHeight = cardHeight / fontScale
-    val isCompact = effectiveHeight < 92.dp
+    val isUltraCompact = !isVerticalLayout && effectiveHeight < 78.dp
+    val isCompact = effectiveHeight < 104.dp
     val isLarge = effectiveHeight >= 180.dp && cardWidth >= 420.dp
-    val showDateRange = effectiveHeight >= 96.dp && cardWidth >= 140.dp
+    val showDateRange = effectiveHeight >= 118.dp && cardWidth >= 140.dp
     val padH = when {
         isLarge -> 20.dp
         isCompact -> 12.dp
@@ -523,22 +506,28 @@ private fun HeroPeriodCard(
     }
     val padV = when {
         isLarge -> 18.dp
-        isCompact -> 8.dp
-        else -> 13.dp
+        isUltraCompact -> 5.dp
+        isCompact -> 7.dp
+        else -> 12.dp
     }
     val cardShape = RoundedCornerShape(14.dp)
 
     Column(
         modifier = modifier
             .clip(cardShape)
-            .background(InkBlueSoft.copy(alpha = 0.55f))
-            .border(1.dp, InkBlueAccent.copy(alpha = 0.35f), cardShape)
+            .background(colors.heroCardBackground)
+            .border(1.dp, colors.heroCardBorder, cardShape)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = padH, vertical = padV),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         if (isVerticalLayout) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = stat.period.label,
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -546,7 +535,8 @@ private fun HeroPeriodCard(
                         lineHeight = if (isCompact) 19.sp else 21.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = InkPrimary,
+                    color = colors.inkPrimary,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -554,14 +544,19 @@ private fun HeroPeriodCard(
                     Text(
                         text = formatDateRange(stat.startDate, stat.endDate),
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkMuted,
+                        color = colors.inkMuted,
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = stat.percentText,
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -569,134 +564,212 @@ private fun HeroPeriodCard(
                         lineHeight = if (effectiveHeight < 120.dp) 28.sp else 34.sp,
                     ),
                     color = accentColor,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
-                Text(
-                    text = stat.ratioText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = ratioColor,
-                    maxLines = 1,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (cardWidth >= 150.dp) {
+                        Text(
+                            text = "Completed",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                            ),
+                            color = colors.inkMuted,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkMuted,
+                            maxLines = 1,
+                        )
+                    }
+                    Text(
+                        text = stat.ratioText,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = ratioColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
             }
 
             InkProgressBar(
                 fraction = stat.completionFraction,
                 fillColor = accentColor,
-                trackColor = PaperCream.copy(alpha = 0.9f),
+                trackColor = colors.heroProgressTrack,
                 height = if (isCompact) 5.dp else 6.dp,
             )
         } else {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stat.period.label,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = when {
-                                isLarge -> 22.sp
-                                isCompact -> 16.sp
-                                else -> 19.sp
-                            },
-                            lineHeight = when {
-                                isLarge -> 27.sp
-                                isCompact -> 20.sp
-                                else -> 24.sp
-                            },
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = InkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (showDateRange) {
-                        Text(
-                            text = formatDateRange(stat.startDate, stat.endDate),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = if (isLarge) 13.sp else 11.sp,
-                                lineHeight = if (isLarge) 16.sp else 14.sp,
-                                letterSpacing = 0.sp,
-                            ),
-                            color = InkMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
                 Text(
-                    text = stat.percentText,
-                    style = MaterialTheme.typography.headlineSmall.copy(
+                    text = stat.period.label,
+                    style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = when {
-                            isLarge -> 44.sp
-                            effectiveHeight < 82.dp -> 22.sp
-                            effectiveHeight < 105.dp -> 26.sp
-                            else -> 34.sp
+                            isLarge -> 22.sp
+                            isUltraCompact -> 13.sp
+                            isCompact -> 15.sp
+                            else -> 18.sp
                         },
                         lineHeight = when {
-                            isLarge -> 48.sp
-                            effectiveHeight < 82.dp -> 25.sp
-                            effectiveHeight < 105.dp -> 30.sp
-                            else -> 38.sp
+                            isLarge -> 26.sp
+                            isUltraCompact -> 16.sp
+                            isCompact -> 18.sp
+                            else -> 22.sp
                         },
+                        fontWeight = FontWeight.SemiBold,
                     ),
-                    color = accentColor,
+                    color = colors.inkPrimary,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(if (isLarge) 8.dp else if (isCompact) 4.dp else 6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                if (showDateRange) {
                     Text(
-                        text = "Completed",
+                        text = formatDateRange(stat.startDate, stat.endDate),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = if (isLarge) 13.sp else 11.sp,
                             lineHeight = if (isLarge) 16.sp else 14.sp,
+                            letterSpacing = 0.sp,
                         ),
-                        color = InkMuted,
+                        color = colors.inkMuted,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            if (isUltraCompact) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stat.percentText,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 20.sp,
+                        ),
+                        color = accentColor,
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                     )
                     Text(
                         text = stat.ratioText,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = when {
-                                isLarge -> 15.sp
-                                isCompact -> 11.5.sp
-                                else -> 13.sp
-                            },
-                            lineHeight = if (isLarge) 18.sp else 16.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Medium,
                         ),
                         color = ratioColor,
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
                 InkProgressBar(
                     fraction = stat.completionFraction,
                     fillColor = accentColor,
-                    trackColor = PaperCream.copy(alpha = 0.9f),
-                    height = when {
-                        isLarge -> 8.dp
-                        isCompact -> 5.dp
-                        else -> 6.dp
-                    },
+                    trackColor = colors.heroProgressTrack,
+                    height = 4.dp,
                 )
+            } else {
+                Text(
+                    text = stat.percentText,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = when {
+                            isLarge -> 42.sp
+                            isCompact -> 22.sp
+                            effectiveHeight < 135.dp -> 26.sp
+                            else -> 32.sp
+                        },
+                        lineHeight = when {
+                            isLarge -> 46.sp
+                            isCompact -> 25.sp
+                            effectiveHeight < 135.dp -> 30.sp
+                            else -> 36.sp
+                        },
+                    ),
+                    color = accentColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (isLarge) 8.dp else if (isCompact) 3.dp else 5.dp,
+                    ),
+                ) {
+                    InkProgressBar(
+                        fraction = stat.completionFraction,
+                        fillColor = accentColor,
+                        trackColor = colors.heroProgressTrack,
+                        height = when {
+                            isLarge -> 8.dp
+                            isCompact -> 4.5.dp
+                            else -> 6.dp
+                        },
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Completed",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = if (isLarge) 13.sp else 11.sp,
+                                lineHeight = if (isLarge) 16.sp else 14.sp,
+                            ),
+                            color = colors.inkMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkMuted,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = stat.ratioText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = when {
+                                    isLarge -> 15.sp
+                                    isCompact -> 11.sp
+                                    else -> 12.5.sp
+                                },
+                                lineHeight = if (isLarge) 18.sp else 15.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = ratioColor,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
@@ -710,8 +783,9 @@ private fun PeriodStatCard(
     fontScale: Float,
     modifier: Modifier = Modifier,
 ) {
-    val accentColor = statAccentColor(stat)
-    val ratioColor = if (stat.hasTasks) InkSecondary else InkMuted
+    val colors = DryInkTheme.colors
+    val accentColor = statAccentColor(stat, colors)
+    val ratioColor = if (stat.hasTasks) colors.inkSecondary else colors.inkMuted
     val effectiveHeight = cardHeight / fontScale
     val isUltraCompact = effectiveHeight < 64.dp
     val isCompact = effectiveHeight < 88.dp
@@ -766,13 +840,18 @@ private fun PeriodStatCard(
     Column(
         modifier = modifier
             .clip(cardShape)
-            .background(ArchiveTint.copy(alpha = 0.55f))
-            .border(1.dp, PaperBorder, cardShape)
+            .background(colors.statCardBackground)
+            .border(1.dp, colors.paperBorder, cardShape)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = padH, vertical = padV),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             Text(
                 text = stat.period.label,
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -780,7 +859,8 @@ private fun PeriodStatCard(
                     lineHeight = (titleSize.value + 3f).sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = InkPrimary,
+                color = colors.inkPrimary,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -792,7 +872,8 @@ private fun PeriodStatCard(
                         lineHeight = if (isLarge) 16.sp else 13.sp,
                         letterSpacing = 0.sp,
                     ),
-                    color = InkMuted,
+                    color = colors.inkMuted,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -802,8 +883,8 @@ private fun PeriodStatCard(
         if (isUltraCompact) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stat.percentText,
@@ -812,17 +893,19 @@ private fun PeriodStatCard(
                         lineHeight = (percentSize.value + 2f).sp,
                     ),
                     color = accentColor,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = stat.ratioText,
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
                         fontSize = ratioSize,
                         lineHeight = (ratioSize.value + 2f).sp,
                         fontWeight = FontWeight.Medium,
                     ),
                     color = ratioColor,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -831,7 +914,7 @@ private fun PeriodStatCard(
             InkProgressBar(
                 fraction = stat.completionFraction,
                 fillColor = accentColor,
-                trackColor = RuledLine,
+                trackColor = colors.statProgressTrack,
                 height = barHeight,
             )
         } else {
@@ -842,14 +925,19 @@ private fun PeriodStatCard(
                     lineHeight = (percentSize.value + 3f).sp,
                 ),
                 color = accentColor,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(if (isCompact) 3.dp else 5.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (isCompact) 3.dp else 5.dp),
+            ) {
                 InkProgressBar(
                     fraction = stat.completionFraction,
                     fillColor = accentColor,
-                    trackColor = RuledLine,
+                    trackColor = colors.statProgressTrack,
                     height = barHeight,
                 )
                 Text(
@@ -861,6 +949,7 @@ private fun PeriodStatCard(
                         fontWeight = FontWeight.Medium,
                     ),
                     color = ratioColor,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -903,10 +992,13 @@ private fun InkProgressBar(
     }
 }
 
-private fun statAccentColor(stat: PeriodStatistics): Color = when {
-    !stat.hasTasks -> InkMuted
-    stat.allCompleted -> CompletedSage
-    else -> InkBlueAccent
+private fun statAccentColor(
+    stat: PeriodStatistics,
+    colors: DryInkColors,
+): Color = when {
+    !stat.hasTasks -> colors.inkMuted
+    stat.allCompleted -> colors.completedAccent
+    else -> colors.accentPrimary
 }
 
 private fun formatDateRange(startDate: LocalDate, endDate: LocalDate): String {
@@ -977,10 +1069,13 @@ private fun sampleStatisticsState(today: LocalDate = LocalDate.of(2026, 12, 29))
     )
 
 @Composable
-private fun StatisticsShellPreviewContent(state: StatisticsUiState) {
-    DryInkTheme {
+private fun StatisticsShellPreviewContent(
+    state: StatisticsUiState,
+    appTheme: AppTheme = AppTheme.CLASSIC_PAPER,
+) {
+    DryInkTheme(appTheme = appTheme) {
         Scaffold(
-            containerColor = CoverDesk,
+            containerColor = DryInkTheme.colors.coverDesk,
             bottomBar = {
                 DryInkBottomTabBar(
                     activeTab = AppTab.STATISTICS,
@@ -1000,6 +1095,24 @@ private fun StatisticsShellPreviewContent(state: StatisticsUiState) {
 @Composable
 fun StatisticsScreenPreview() {
     StatisticsShellPreviewContent(state = sampleStatisticsState())
+}
+
+@Preview(name = "White Paper 390x820", showBackground = true, widthDp = 390, heightDp = 820)
+@Composable
+fun StatisticsScreenWhitePaperPreview() {
+    StatisticsShellPreviewContent(
+        state = sampleStatisticsState(),
+        appTheme = AppTheme.WHITE_PAPER,
+    )
+}
+
+@Preview(name = "OLED Dark 390x820", showBackground = true, widthDp = 390, heightDp = 820)
+@Composable
+fun StatisticsScreenOledDarkPreview() {
+    StatisticsShellPreviewContent(
+        state = sampleStatisticsState(),
+        appTheme = AppTheme.OLED_DARK,
+    )
 }
 
 @Preview(name = "Small Phone 320x568", showBackground = true, widthDp = 320, heightDp = 568)

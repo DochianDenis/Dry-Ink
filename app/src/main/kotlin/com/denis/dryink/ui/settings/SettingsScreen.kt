@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +52,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -64,22 +63,9 @@ import com.denis.dryink.domain.AppTheme
 import com.denis.dryink.domain.NotebookBackup
 import com.denis.dryink.domain.NotebookRules
 import com.denis.dryink.ui.components.DryInkIcons
-import com.denis.dryink.ui.theme.ArchiveTint
-import com.denis.dryink.ui.theme.BookmarkBurgundy
-import com.denis.dryink.ui.theme.BookmarkBurgundySoft
-import com.denis.dryink.ui.theme.CompletedSage
-import com.denis.dryink.ui.theme.CoverDesk
 import com.denis.dryink.ui.theme.DryInkTheme
-import com.denis.dryink.ui.theme.HeaderDoubleRule
-import com.denis.dryink.ui.theme.InkBlueAccent
-import com.denis.dryink.ui.theme.InkBlueSoft
-import com.denis.dryink.ui.theme.InkMuted
-import com.denis.dryink.ui.theme.InkPrimary
-import com.denis.dryink.ui.theme.InkSecondary
-import com.denis.dryink.ui.theme.PaperBorder
-import com.denis.dryink.ui.theme.PaperCream
-import com.denis.dryink.ui.theme.PaperSpineShadow
-import com.denis.dryink.ui.theme.RuledLine
+import com.denis.dryink.ui.theme.SyncDialogSystemBars
+import com.denis.dryink.ui.theme.dryInkColorsFor
 import kotlin.math.roundToInt
 
 @Composable
@@ -159,17 +145,13 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     applySystemInsets: Boolean = false,
 ) {
-    val pageShape = RoundedCornerShape(
-        topStart = 4.dp,
-        bottomStart = 4.dp,
-        topEnd = 16.dp,
-        bottomEnd = 16.dp,
-    )
+    val colors = DryInkTheme.colors
+    val pageShape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(CoverDesk)
+            .background(colors.coverDesk)
             .then(
                 if (applySystemInsets) {
                     Modifier
@@ -184,134 +166,119 @@ fun SettingsScreen(
         Surface(
             modifier = Modifier.fillMaxSize(),
             shape = pageShape,
-            color = PaperCream,
-            shadowElevation = 4.dp,
-            border = BorderStroke(1.dp, PaperBorder),
+            color = colors.paperSurface,
+            shadowElevation = if (colors.isDark) 0.dp else 4.dp,
+            border = BorderStroke(1.dp, colors.paperBorder),
         ) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                // Subtle left notebook spine shadow strip
-                Box(
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header matching notebook typography & double rule
+                Column(
                     modifier = Modifier
-                        .width(8.dp)
-                        .fillMaxHeight()
-                        .background(PaperSpineShadow),
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(PaperBorder.copy(alpha = 0.7f)),
-                )
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                ) {
+                    Text(
+                        text = "Settings",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.inkPrimary,
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "Notebook layout, theme & backup",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontStyle = FontStyle.Italic,
+                        ),
+                        color = colors.inkMuted,
+                    )
+                }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    // Header matching notebook typography & double rule
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
-                    ) {
-                        Text(
-                            text = "Settings",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = InkPrimary,
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = "Notebook layout, theme & backup",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontStyle = FontStyle.Italic,
-                            ),
-                            color = InkMuted,
+                HorizontalDivider(thickness = 1.dp, color = colors.headerDoubleRule)
+                Spacer(modifier = Modifier.height(2.dp))
+                HorizontalDivider(thickness = 0.75.dp, color = colors.ruledLine)
+
+                if (state.isBusy) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = colors.accentPrimary,
+                        trackColor = colors.accentPrimarySoft,
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    if (state.feedback != null) {
+                        FeedbackBanner(
+                            feedback = state.feedback,
+                            onDismiss = onDismissFeedback,
                         )
                     }
 
-                    HorizontalDivider(thickness = 1.dp, color = HeaderDoubleRule)
-                    Spacer(modifier = Modifier.height(2.dp))
-                    HorizontalDivider(thickness = 0.75.dp, color = RuledLine)
+                    // 1. Default Row Count section
+                    SettingsSectionHeader(title = "PAGE LAYOUT")
+                    RowCountSettingCard(
+                        rowCount = state.defaultRowCount,
+                        minRows = state.minRows,
+                        maxRows = state.maxRows,
+                        onRowCountChange = onDefaultRowCountChange,
+                    )
 
-                    if (state.isBusy) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = InkBlueAccent,
-                            trackColor = InkBlueSoft,
-                        )
-                    }
+                    HorizontalDivider(thickness = 1.dp, color = colors.ruledLine)
 
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        if (state.feedback != null) {
-                            FeedbackBanner(
-                                feedback = state.feedback,
-                                onDismiss = onDismissFeedback,
-                            )
-                        }
+                    // 2. Theme section
+                    SettingsSectionHeader(title = "APPEARANCE")
+                    ThemeSettingCard(
+                        selectedTheme = state.selectedTheme,
+                        availableThemes = state.availableThemes,
+                        onSelectTheme = onSelectTheme,
+                    )
 
-                        // 1. Default Row Count section
-                        SettingsSectionHeader(title = "PAGE LAYOUT")
-                        RowCountSettingCard(
-                            rowCount = state.defaultRowCount,
-                            minRows = state.minRows,
-                            maxRows = state.maxRows,
-                            onRowCountChange = onDefaultRowCountChange,
-                        )
+                    HorizontalDivider(thickness = 1.dp, color = colors.ruledLine)
 
-                        HorizontalDivider(thickness = 1.dp, color = RuledLine)
-
-                        // 2. Theme section (current theme only)
-                        SettingsSectionHeader(title = "APPEARANCE")
-                        ThemeSettingCard(
-                            selectedTheme = state.selectedTheme,
-                            availableThemes = state.availableThemes,
-                            onSelectTheme = onSelectTheme,
-                        )
-
-                        HorizontalDivider(thickness = 1.dp, color = RuledLine)
-
-                        // 3. CSV Backup section
-                        SettingsSectionHeader(title = "BACKUP")
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SettingsActionRow(
-                                icon = DryInkIcons.ExportCsv,
-                                title = "Export CSV",
-                                subtitle = "Save all tasks and page layouts to a backup file",
-                                accentColor = InkBlueAccent,
-                                iconContainerColor = InkBlueSoft,
-                                enabled = !state.isBusy,
-                                onClick = onExportCsvClick,
-                            )
-                            SettingsActionRow(
-                                icon = DryInkIcons.ImportCsv,
-                                title = "Import CSV",
-                                subtitle = "Restore your notebook from a previous CSV backup",
-                                accentColor = InkBlueAccent,
-                                iconContainerColor = InkBlueSoft,
-                                enabled = !state.isBusy,
-                                onClick = onImportCsvClick,
-                            )
-                        }
-
-                        HorizontalDivider(thickness = 1.dp, color = RuledLine)
-
-                        // 4. Delete all history section
-                        SettingsSectionHeader(title = "HISTORY")
+                    // 3. CSV Backup section
+                    SettingsSectionHeader(title = "BACKUP")
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SettingsActionRow(
-                            icon = Icons.Rounded.Delete,
-                            title = "Delete all history",
-                            subtitle = "Permanently erase all tasks and past pages",
-                            accentColor = BookmarkBurgundy,
-                            iconContainerColor = BookmarkBurgundySoft,
-                            borderColor = BookmarkBurgundy.copy(alpha = 0.25f),
+                            icon = DryInkIcons.ExportCsv,
+                            title = "Export CSV",
+                            subtitle = "Save all tasks and page layouts to a backup file",
+                            accentColor = colors.accentPrimary,
+                            iconContainerColor = colors.accentPrimarySoft,
                             enabled = !state.isBusy,
-                            onClick = onRequestDeleteAllHistory,
+                            onClick = onExportCsvClick,
                         )
-
-                        Spacer(modifier = Modifier.height(8.dp))
+                        SettingsActionRow(
+                            icon = DryInkIcons.ImportCsv,
+                            title = "Import CSV",
+                            subtitle = "Restore your notebook from a previous CSV backup",
+                            accentColor = colors.accentPrimary,
+                            iconContainerColor = colors.accentPrimarySoft,
+                            enabled = !state.isBusy,
+                            onClick = onImportCsvClick,
+                        )
                     }
+
+                    HorizontalDivider(thickness = 1.dp, color = colors.ruledLine)
+
+                    // 4. Delete all history section
+                    SettingsSectionHeader(title = "HISTORY")
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Delete,
+                        title = "Delete all history",
+                        subtitle = "Permanently erase all tasks and past pages",
+                        accentColor = colors.accentSecondary,
+                        iconContainerColor = colors.accentSecondarySoft,
+                        borderColor = colors.accentSecondary.copy(alpha = 0.3f),
+                        isDestructive = true,
+                        enabled = !state.isBusy,
+                        onClick = onRequestDeleteAllHistory,
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }
@@ -335,12 +302,13 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsSectionHeader(title: String) {
+    val colors = DryInkTheme.colors
     Text(
         text = title,
         style = MaterialTheme.typography.labelSmall.copy(
             fontWeight = FontWeight.SemiBold,
         ),
-        color = InkMuted,
+        color = colors.inkMuted,
     )
 }
 
@@ -351,6 +319,7 @@ private fun RowCountSettingCard(
     maxRows: Int,
     onRowCountChange: (Int) -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     var sliderPosition by remember(rowCount) { mutableFloatStateOf(rowCount.toFloat()) }
     val displayedCount = sliderPosition.roundToInt().coerceIn(minRows, maxRows)
     val canDecrease = displayedCount > minRows
@@ -360,8 +329,8 @@ private fun RowCountSettingCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(ArchiveTint.copy(alpha = 0.55f))
-            .border(1.dp, PaperBorder, RoundedCornerShape(14.dp))
+            .background(colors.settingsCardBackground)
+            .border(1.dp, colors.paperBorder, RoundedCornerShape(14.dp))
             .padding(14.dp),
     ) {
         Row(
@@ -373,13 +342,13 @@ private fun RowCountSettingCard(
                 Text(
                     text = "Lines per day",
                     style = MaterialTheme.typography.titleMedium,
-                    color = InkPrimary,
+                    color = colors.inkPrimary,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Default ${NotebookRules.DEFAULT_ROWS} · Range $minRows–$maxRows",
                     style = MaterialTheme.typography.labelSmall,
-                    color = InkMuted,
+                    color = colors.inkMuted,
                 )
             }
 
@@ -400,7 +369,7 @@ private fun RowCountSettingCard(
                 Text(
                     text = displayedCount.toString(),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = InkBlueAccent,
+                    color = colors.accentPrimary,
                 )
                 StepperButton(
                     icon = Icons.Rounded.Add,
@@ -431,11 +400,11 @@ private fun RowCountSettingCard(
             valueRange = minRows.toFloat()..maxRows.toFloat(),
             steps = (maxRows - minRows - 1).coerceAtLeast(0),
             colors = SliderDefaults.colors(
-                thumbColor = InkBlueAccent,
-                activeTrackColor = InkBlueAccent,
-                inactiveTrackColor = PaperBorder,
-                activeTickColor = PaperCream,
-                inactiveTickColor = InkMuted.copy(alpha = 0.45f),
+                thumbColor = colors.accentPrimary,
+                activeTrackColor = colors.accentPrimary,
+                inactiveTrackColor = colors.paperBorder,
+                activeTickColor = colors.onAccentPrimary,
+                inactiveTickColor = colors.inkMuted.copy(alpha = 0.45f),
             ),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -447,12 +416,12 @@ private fun RowCountSettingCard(
             Text(
                 text = "$minRows lines",
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted,
+                color = colors.inkMuted,
             )
             Text(
                 text = "$maxRows lines",
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted,
+                color = colors.inkMuted,
             )
         }
 
@@ -463,7 +432,7 @@ private fun RowCountSettingCard(
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontStyle = FontStyle.Italic,
             ),
-            color = InkSecondary,
+            color = colors.inkSecondary,
         )
     }
 }
@@ -475,13 +444,14 @@ private fun StepperButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     Box(
         modifier = Modifier
             .size(34.dp)
             .alpha(if (enabled) 1f else 0.35f)
             .clip(CircleShape)
-            .background(PaperCream)
-            .border(1.dp, PaperBorder, CircleShape)
+            .background(colors.paperSurface)
+            .border(1.dp, colors.paperBorder, CircleShape)
             .then(
                 if (enabled) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -495,7 +465,7 @@ private fun StepperButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = InkPrimary,
+            tint = colors.inkPrimary,
             modifier = Modifier.size(18.dp),
         )
     }
@@ -507,42 +477,49 @@ private fun ThemeSettingCard(
     availableThemes: List<AppTheme>,
     onSelectTheme: (AppTheme) -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         availableThemes.forEach { theme ->
             val isSelected = theme == selectedTheme
+            val themeSwatchColors = dryInkColorsFor(theme).swatchColors
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (isSelected) InkBlueSoft.copy(alpha = 0.6f) else ArchiveTint.copy(alpha = 0.45f))
+                    .background(
+                        if (isSelected) {
+                            colors.selectedThemeBackground
+                        } else {
+                            colors.unselectedThemeBackground
+                        },
+                    )
                     .border(
                         width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) InkBlueAccent else PaperBorder,
+                        color = if (isSelected) colors.accentPrimary else colors.paperBorder,
                         shape = RoundedCornerShape(14.dp),
                     )
                     .clickable(role = Role.RadioButton) { onSelectTheme(theme) }
+                    .semantics { selected = isSelected }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Archival theme palette swatch
                 Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                    SwatchDot(PaperCream)
-                    SwatchDot(CoverDesk)
-                    SwatchDot(InkBlueAccent)
-                    SwatchDot(BookmarkBurgundy)
+                    themeSwatchColors.forEach { swatchColor ->
+                        SwatchDot(color = swatchColor, borderColor = colors.paperBorder)
+                    }
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = theme.displayName,
                         style = MaterialTheme.typography.titleMedium,
-                        color = InkPrimary,
+                        color = colors.inkPrimary,
                     )
                     Text(
                         text = theme.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkSecondary,
+                        color = colors.inkSecondary,
                     )
                 }
 
@@ -551,37 +528,33 @@ private fun ThemeSettingCard(
                         modifier = Modifier
                             .size(24.dp)
                             .clip(CircleShape)
-                            .background(InkBlueAccent),
+                            .background(colors.accentPrimary),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = "Selected theme",
-                            tint = PaperCream,
+                            tint = colors.onAccentPrimary,
                             modifier = Modifier.size(14.dp),
                         )
                     }
                 }
             }
         }
-
-        Text(
-            text = "More themes coming in a future update.",
-            style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
-            color = InkMuted,
-            modifier = Modifier.padding(start = 4.dp),
-        )
     }
 }
 
 @Composable
-private fun SwatchDot(color: Color) {
+private fun SwatchDot(
+    color: Color,
+    borderColor: Color,
+) {
     Box(
         modifier = Modifier
             .size(18.dp)
             .clip(CircleShape)
             .background(color)
-            .border(1.dp, PaperBorder, CircleShape),
+            .border(1.dp, borderColor, CircleShape),
     )
 }
 
@@ -594,14 +567,16 @@ private fun SettingsActionRow(
     iconContainerColor: Color,
     enabled: Boolean,
     onClick: () -> Unit,
-    borderColor: Color = PaperBorder,
+    borderColor: Color = DryInkTheme.colors.paperBorder,
+    isDestructive: Boolean = false,
 ) {
+    val colors = DryInkTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
             .clip(RoundedCornerShape(14.dp))
-            .background(PaperCream)
+            .background(colors.actionRowSurface)
             .border(1.dp, borderColor, RoundedCornerShape(14.dp))
             .then(
                 if (enabled) {
@@ -633,12 +608,12 @@ private fun SettingsActionRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = if (accentColor == BookmarkBurgundy) BookmarkBurgundy else InkPrimary,
+                color = if (isDestructive) colors.accentSecondary else colors.inkPrimary,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkSecondary,
+                color = colors.inkSecondary,
             )
         }
     }
@@ -649,8 +624,13 @@ private fun FeedbackBanner(
     feedback: SettingsFeedback,
     onDismiss: () -> Unit,
 ) {
-    val bgColor = if (feedback.isError) BookmarkBurgundySoft else CompletedSage.copy(alpha = 0.14f)
-    val textColor = if (feedback.isError) BookmarkBurgundy else CompletedSage
+    val colors = DryInkTheme.colors
+    val bgColor = if (feedback.isError) {
+        colors.accentSecondarySoft
+    } else {
+        colors.completedAccent.copy(alpha = if (colors.isDark) 0.18f else 0.14f)
+    }
+    val textColor = if (feedback.isError) colors.accentSecondary else colors.completedAccent
     val borderColor = textColor.copy(alpha = 0.35f)
 
     Row(
@@ -689,15 +669,17 @@ private fun ImportBackupConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     val taskLabel = if (backup.taskCount == 1) "task" else "tasks"
     val dayLabel = if (backup.dayCount == 1) "day" else "days"
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PaperCream,
-        titleContentColor = InkPrimary,
-        textContentColor = InkSecondary,
+        containerColor = colors.dialogSurface,
+        titleContentColor = colors.inkPrimary,
+        textContentColor = colors.inkSecondary,
         title = {
+            SyncDialogSystemBars(isDark = colors.isDark)
             Text(
                 text = "Import CSV backup?",
                 style = MaterialTheme.typography.titleMedium,
@@ -714,7 +696,7 @@ private fun ImportBackupConfirmationDialog(
             TextButton(onClick = onConfirm) {
                 Text(
                     text = "Restore",
-                    color = InkBlueAccent,
+                    color = colors.accentPrimary,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
@@ -723,7 +705,7 @@ private fun ImportBackupConfirmationDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = "Cancel",
-                    color = InkSecondary,
+                    color = colors.inkSecondary,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -736,12 +718,14 @@ private fun DeleteHistoryConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PaperCream,
-        titleContentColor = InkPrimary,
-        textContentColor = InkSecondary,
+        containerColor = colors.dialogSurface,
+        titleContentColor = colors.inkPrimary,
+        textContentColor = colors.inkSecondary,
         title = {
+            SyncDialogSystemBars(isDark = colors.isDark)
             Text(
                 text = "Delete all history?",
                 style = MaterialTheme.typography.titleMedium,
@@ -758,7 +742,7 @@ private fun DeleteHistoryConfirmationDialog(
             TextButton(onClick = onConfirm) {
                 Text(
                     text = "Delete all",
-                    color = BookmarkBurgundy,
+                    color = colors.accentSecondary,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
@@ -767,7 +751,7 @@ private fun DeleteHistoryConfirmationDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = "Cancel",
-                    color = InkSecondary,
+                    color = colors.inkSecondary,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -775,13 +759,13 @@ private fun DeleteHistoryConfirmationDialog(
     )
 }
 
-@Preview(showBackground = true, widthDp = 390, heightDp = 820)
 @Composable
-fun SettingsScreenPreview() {
-    DryInkTheme {
+private fun SettingsPreviewContent(theme: AppTheme) {
+    DryInkTheme(appTheme = theme) {
         SettingsScreen(
             state = SettingsUiState(
                 defaultRowCount = 8,
+                selectedTheme = theme,
                 feedback = SettingsFeedback("Exported 14 tasks across 5 days."),
             ),
             onDefaultRowCountChange = {},
@@ -797,4 +781,22 @@ fun SettingsScreenPreview() {
             applySystemInsets = true,
         )
     }
+}
+
+@Preview(name = "Classic Paper", showBackground = true, widthDp = 390, heightDp = 820)
+@Composable
+fun SettingsScreenPreview() {
+    SettingsPreviewContent(AppTheme.CLASSIC_PAPER)
+}
+
+@Preview(name = "White Paper", showBackground = true, widthDp = 390, heightDp = 820)
+@Composable
+fun SettingsScreenWhitePaperPreview() {
+    SettingsPreviewContent(AppTheme.WHITE_PAPER)
+}
+
+@Preview(name = "OLED Dark", showBackground = true, widthDp = 390, heightDp = 820)
+@Composable
+fun SettingsScreenOledDarkPreview() {
+    SettingsPreviewContent(AppTheme.OLED_DARK)
 }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,20 +47,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.denis.dryink.domain.AppTheme
 import com.denis.dryink.domain.CalendarDaySummary
 import com.denis.dryink.ui.components.DryInkIcons
 import com.denis.dryink.ui.notebook.components.DateHeaderBar
 import com.denis.dryink.ui.notebook.components.NotebookCalendarContent
 import com.denis.dryink.ui.notebook.components.NotebookCalendarSheet
 import com.denis.dryink.ui.notebook.components.NotebookTaskRow
-import com.denis.dryink.ui.theme.BookmarkBurgundy
-import com.denis.dryink.ui.theme.CoverDesk
 import com.denis.dryink.ui.theme.DryInkTheme
-import com.denis.dryink.ui.theme.InkMuted
-import com.denis.dryink.ui.theme.InkSecondary
-import com.denis.dryink.ui.theme.PaperBorder
-import com.denis.dryink.ui.theme.PaperCream
-import com.denis.dryink.ui.theme.PaperSpineShadow
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -120,13 +112,15 @@ fun NotebookScreen(
     modifier: Modifier = Modifier,
     applySystemInsets: Boolean = true,
 ) {
+    val colors = DryInkTheme.colors
     val swipeThresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
     val isAnyRowEditing = state.rows.any { it is NotebookRowUi.Empty && it.isEditing }
+    val pageShape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(CoverDesk)
+            .background(colors.coverDesk)
             .then(
                 if (applySystemInsets) {
                     Modifier
@@ -139,14 +133,6 @@ fun NotebookScreen(
             )
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        // Moleskine-style pocket notebook page card (straight left spine, rounded right corners)
-        val pageShape = RoundedCornerShape(
-            topStart = 4.dp,
-            bottomStart = 4.dp,
-            topEnd = 16.dp,
-            bottomEnd = 16.dp,
-        )
-
         Surface(
             modifier = Modifier
                 .fillMaxSize()
@@ -169,107 +155,75 @@ fun NotebookScreen(
                     )
                 },
             shape = pageShape,
-            color = PaperCream,
-            shadowElevation = 4.dp,
-            border = BorderStroke(1.dp, PaperBorder),
+            color = colors.paperSurface,
+            shadowElevation = if (colors.isDark) 0.dp else 4.dp,
+            border = BorderStroke(1.dp, colors.paperBorder),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                // Subtle left notebook spine shadow strip
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(
+            Column(modifier = Modifier.fillMaxSize()) {
+                DateHeaderBar(
+                    selectedDate = state.selectedDate,
+                    today = state.today,
+                    isReadOnly = state.isReadOnly,
+                    completedCount = state.completedCount,
+                    totalWrittenCount = state.totalWrittenCount,
+                    onPreviousDay = onPreviousDay,
+                    onNextDay = onNextDay,
+                    onOpenCalendar = onOpenCalendar,
+                )
+
+                AnimatedContent(
+                    targetState = state,
+                    contentKey = { it.selectedDate },
+                    transitionSpec = {
+                        val movingForward =
+                            targetState.selectedDate.isAfter(initialState.selectedDate)
+                        val inOffset: (Int) -> Int = { if (movingForward) it / 4 else -it / 4 }
+                        val outOffset: (Int) -> Int = { if (movingForward) -it / 4 else it / 4 }
+                        (slideInHorizontally(tween(180), inOffset) + fadeIn(tween(180)))
+                            .togetherWith(
+                                slideOutHorizontally(tween(150), outOffset) + fadeOut(tween(150)),
+                            )
+                    },
+                    label = "notebook_page_flip",
+                    modifier = Modifier.weight(1f),
+                ) { pageState ->
+                    val firstEmptyRowIndex = pageState.rows
+                        .filterIsInstance<NotebookRowUi.Empty>()
+                        .firstOrNull { !it.isEditing && it.draftText.isBlank() }
+                        ?.rowIndex
+
+                    Column(
                         modifier = Modifier
-                            .width(8.dp)
-                            .fillMaxHeight()
-                            .background(PaperSpineShadow),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(PaperBorder.copy(alpha = 0.7f)),
-                    )
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        DateHeaderBar(
-                            selectedDate = state.selectedDate,
-                            today = state.today,
-                            isReadOnly = state.isReadOnly,
-                            completedCount = state.completedCount,
-                            totalWrittenCount = state.totalWrittenCount,
-                            onPreviousDay = onPreviousDay,
-                            onNextDay = onNextDay,
-                            onOpenCalendar = onOpenCalendar,
-                            onJumpToToday = onJumpToToday,
-                        )
-
-                        AnimatedContent(
-                            targetState = state,
-                            contentKey = { it.selectedDate },
-                            transitionSpec = {
-                                val movingForward =
-                                    targetState.selectedDate.isAfter(initialState.selectedDate)
-                                val inOffset: (Int) -> Int = { if (movingForward) it / 4 else -it / 4 }
-                                val outOffset: (Int) -> Int = { if (movingForward) -it / 4 else it / 4 }
-                                (slideInHorizontally(tween(180), inOffset) + fadeIn(tween(180)))
-                                    .togetherWith(
-                                        slideOutHorizontally(tween(150), outOffset) + fadeOut(tween(150)),
-                                    )
-                            },
-                            label = "notebook_page_flip",
-                            modifier = Modifier.weight(1f),
-                        ) { pageState ->
-                            val firstEmptyRowIndex = pageState.rows
-                                .filterIsInstance<NotebookRowUi.Empty>()
-                                .firstOrNull { !it.isEditing && it.draftText.isBlank() }
-                                ?.rowIndex
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(bottom = 20.dp),
-                            ) {
-                                pageState.rows.forEach { row ->
-                                    NotebookTaskRow(
-                                        row = row,
-                                        isReadOnly = pageState.isReadOnly,
-                                        showEmptyHint = row.rowIndex == firstEmptyRowIndex,
-                                        onStartEditing = onStartEditing,
-                                        onDraftChange = onDraftChange,
-                                        onCommitRow = onCommitRow,
-                                        onToggleCompleted = onToggleCompleted,
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(14.dp))
-
-                                PageFooter(
-                                    isReadOnly = pageState.isReadOnly,
-                                    allRowsFilled = pageState.allRowsFilled,
-                                    canAddRow = pageState.canAddRow,
-                                    canRemoveRow = pageState.canRemoveRow,
-                                    rowCount = pageState.rowCount,
-                                    minRows = pageState.minRows,
-                                    maxRows = pageState.maxRows,
-                                    onAddRow = onAddRow,
-                                    onRemoveRow = onRemoveRow,
-                                )
-                            }
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 20.dp),
+                    ) {
+                        pageState.rows.forEach { row ->
+                            NotebookTaskRow(
+                                row = row,
+                                isReadOnly = pageState.isReadOnly,
+                                showEmptyHint = row.rowIndex == firstEmptyRowIndex,
+                                onStartEditing = onStartEditing,
+                                onDraftChange = onDraftChange,
+                                onCommitRow = onCommitRow,
+                                onToggleCompleted = onToggleCompleted,
+                            )
                         }
-                    }
-                }
 
-                // Classic burgundy ribbon bookmark notch at top-right on Today
-                if (state.selectedDate == state.today) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(end = 22.dp)
-                            .width(12.dp)
-                            .height(18.dp)
-                            .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
-                            .background(BookmarkBurgundy),
-                    )
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        PageFooter(
+                            isReadOnly = pageState.isReadOnly,
+                            allRowsFilled = pageState.allRowsFilled,
+                            canAddRow = pageState.canAddRow,
+                            canRemoveRow = pageState.canRemoveRow,
+                            rowCount = pageState.rowCount,
+                            minRows = pageState.minRows,
+                            maxRows = pageState.maxRows,
+                            onAddRow = onAddRow,
+                            onRemoveRow = onRemoveRow,
+                        )
+                    }
                 }
             }
         }
@@ -302,6 +256,7 @@ private fun PageFooter(
     onAddRow: () -> Unit,
     onRemoveRow: () -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -317,7 +272,7 @@ private fun PageFooter(
                     Icon(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
-                        tint = InkMuted,
+                        tint = colors.inkMuted,
                         modifier = Modifier.size(13.dp),
                     )
                     Text(
@@ -325,7 +280,7 @@ private fun PageFooter(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontStyle = FontStyle.Italic,
                         ),
-                        color = InkMuted,
+                        color = colors.inkMuted,
                     )
                 }
             }
@@ -342,13 +297,13 @@ private fun PageFooter(
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = null,
-                        tint = InkSecondary,
+                        tint = colors.inkSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
                         text = "Add line ($rowCount/$maxRows)",
                         style = MaterialTheme.typography.labelMedium,
-                        color = InkSecondary,
+                        color = colors.inkSecondary,
                     )
                 }
             }
@@ -365,13 +320,13 @@ private fun PageFooter(
                     Icon(
                         imageVector = DryInkIcons.Remove,
                         contentDescription = null,
-                        tint = InkSecondary,
+                        tint = colors.inkSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
                         text = "Remove line ($rowCount/$maxRows)",
                         style = MaterialTheme.typography.labelMedium,
-                        color = InkSecondary,
+                        color = colors.inkSecondary,
                     )
                 }
             }
@@ -382,7 +337,7 @@ private fun PageFooter(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontStyle = FontStyle.Italic,
                     ),
-                    color = InkMuted,
+                    color = colors.inkMuted,
                 )
             }
 
@@ -392,40 +347,44 @@ private fun PageFooter(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontStyle = FontStyle.Italic,
                     ),
-                    color = InkMuted,
+                    color = colors.inkMuted,
                 )
             }
         }
     }
 }
 
-@Preview(showBackground = true, widthDp = 390, heightDp = 820)
+private fun sampleTodayState(): NotebookUiState {
+    val today = LocalDate.of(2026, 12, 25)
+    return NotebookUiState(
+        selectedDate = today,
+        today = today,
+        isReadOnly = false,
+        rowCount = 8,
+        rows = listOf(
+            NotebookRowUi.Locked(0, "Finish DryInk Room database & rules", isCompleted = true),
+            NotebookRowUi.Locked(1, "Test app directly on OnePlus 13R", isCompleted = false),
+            NotebookRowUi.Locked(2, "Review spacing & typography", isCompleted = false),
+            NotebookRowUi.Empty(3, draftText = "Push first commit to GitHub", isEditing = false),
+            NotebookRowUi.Empty(4),
+            NotebookRowUi.Empty(5),
+            NotebookRowUi.Empty(6),
+            NotebookRowUi.Empty(7),
+        ),
+        allRowsFilled = false,
+        canAddRow = false,
+        canRemoveRow = true,
+        completedCount = 1,
+        totalWrittenCount = 3,
+    )
+}
+
+@Preview(name = "Classic Paper", showBackground = true, widthDp = 390, heightDp = 820)
 @Composable
 fun NotebookTodayPreview() {
-    val today = LocalDate.of(2026, 12, 25)
-    DryInkTheme {
+    DryInkTheme(appTheme = AppTheme.CLASSIC_PAPER) {
         NotebookScreen(
-            state = NotebookUiState(
-                selectedDate = today,
-                today = today,
-                isReadOnly = false,
-                rowCount = 8,
-                rows = listOf(
-                    NotebookRowUi.Locked(0, "Finish DryInk Room database & rules", isCompleted = true),
-                    NotebookRowUi.Locked(1, "Test app directly on OnePlus 13R", isCompleted = false),
-                    NotebookRowUi.Locked(2, "Review Moleskine spacing & typography", isCompleted = false),
-                    NotebookRowUi.Empty(3, draftText = "Push first commit to GitHub", isEditing = false),
-                    NotebookRowUi.Empty(4),
-                    NotebookRowUi.Empty(5),
-                    NotebookRowUi.Empty(6),
-                    NotebookRowUi.Empty(7),
-                ),
-                allRowsFilled = false,
-                canAddRow = false,
-                canRemoveRow = true,
-                completedCount = 1,
-                totalWrittenCount = 3,
-            ),
+            state = sampleTodayState(),
             onPreviousDay = {},
             onNextDay = {},
             onOpenCalendar = {},
@@ -444,7 +403,55 @@ fun NotebookTodayPreview() {
     }
 }
 
-@Preview(showBackground = true, widthDp = 390, heightDp = 820)
+@Preview(name = "White Paper", showBackground = true, widthDp = 390, heightDp = 820)
+@Composable
+fun NotebookWhitePaperPreview() {
+    DryInkTheme(appTheme = AppTheme.WHITE_PAPER) {
+        NotebookScreen(
+            state = sampleTodayState(),
+            onPreviousDay = {},
+            onNextDay = {},
+            onOpenCalendar = {},
+            onCloseCalendar = {},
+            onJumpToToday = {},
+            onSelectDate = {},
+            onPreviousCalendarMonth = {},
+            onNextCalendarMonth = {},
+            onStartEditing = {},
+            onDraftChange = { _, _ -> },
+            onCommitRow = {},
+            onToggleCompleted = {},
+            onAddRow = {},
+            onRemoveRow = {},
+        )
+    }
+}
+
+@Preview(name = "OLED Dark", showBackground = true, widthDp = 390, heightDp = 820)
+@Composable
+fun NotebookOledDarkPreview() {
+    DryInkTheme(appTheme = AppTheme.OLED_DARK) {
+        NotebookScreen(
+            state = sampleTodayState(),
+            onPreviousDay = {},
+            onNextDay = {},
+            onOpenCalendar = {},
+            onCloseCalendar = {},
+            onJumpToToday = {},
+            onSelectDate = {},
+            onPreviousCalendarMonth = {},
+            onNextCalendarMonth = {},
+            onStartEditing = {},
+            onDraftChange = { _, _ -> },
+            onCommitRow = {},
+            onToggleCompleted = {},
+            onAddRow = {},
+            onRemoveRow = {},
+        )
+    }
+}
+
+@Preview(name = "Archive Empty", showBackground = true, widthDp = 390, heightDp = 820)
 @Composable
 fun NotebookArchivePreview() {
     val today = LocalDate.of(2026, 12, 25)
@@ -456,21 +463,12 @@ fun NotebookArchivePreview() {
                 today = today,
                 isReadOnly = true,
                 rowCount = 8,
-                rows = listOf(
-                    NotebookRowUi.Locked(0, "Install Android CLI & SDK 37", isCompleted = true),
-                    NotebookRowUi.Locked(1, "Authorize USB debugging on OnePlus 13R", isCompleted = true),
-                    NotebookRowUi.Locked(2, "Sketch notebook layout on paper", isCompleted = false),
-                    NotebookRowUi.Empty(3),
-                    NotebookRowUi.Empty(4),
-                    NotebookRowUi.Empty(5),
-                    NotebookRowUi.Empty(6),
-                    NotebookRowUi.Empty(7),
-                ),
+                rows = (0 until 8).map { NotebookRowUi.Empty(it) },
                 allRowsFilled = false,
                 canAddRow = false,
                 canRemoveRow = false,
-                completedCount = 2,
-                totalWrittenCount = 3,
+                completedCount = 0,
+                totalWrittenCount = 0,
             ),
             onPreviousDay = {},
             onNextDay = {},
@@ -490,12 +488,12 @@ fun NotebookArchivePreview() {
     }
 }
 
-@Preview(showBackground = true, widthDp = 390, heightDp = 460)
+@Preview(name = "Calendar OLED Dark", showBackground = true, widthDp = 390, heightDp = 460)
 @Composable
 fun NotebookCalendarPreview() {
     val today = LocalDate.of(2026, 12, 25)
-    DryInkTheme {
-        Surface(color = PaperCream) {
+    DryInkTheme(appTheme = AppTheme.OLED_DARK) {
+        Surface(color = DryInkTheme.colors.sheetSurface) {
             NotebookCalendarContent(
                 calendarMonth = YearMonth.of(2026, 12),
                 selectedDate = LocalDate.of(2026, 12, 24),

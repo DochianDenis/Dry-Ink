@@ -39,19 +39,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.denis.dryink.ui.notebook.NotebookRowUi
-import com.denis.dryink.ui.theme.InkBlueAccent
-import com.denis.dryink.ui.theme.InkBlueSoft
-import com.denis.dryink.ui.theme.InkCompleted
-import com.denis.dryink.ui.theme.InkMuted
-import com.denis.dryink.ui.theme.InkPrimary
-import com.denis.dryink.ui.theme.PaperCream
-import com.denis.dryink.ui.theme.RuledLine
+import com.denis.dryink.ui.theme.DryInkTheme
 
 @Composable
 fun NotebookTaskRow(
@@ -64,25 +60,16 @@ fun NotebookTaskRow(
     onToggleCompleted: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = DryInkTheme.colors
     val haptic = LocalHapticFeedback.current
 
     Column(modifier = modifier.fillMaxWidth()) {
         when (row) {
             is NotebookRowUi.Locked -> {
                 val textColor by animateColorAsState(
-                    targetValue = if (row.isCompleted) InkCompleted else InkPrimary,
+                    targetValue = if (row.isCompleted) colors.inkCompleted else colors.inkPrimary,
                     animationSpec = tween(durationMillis = 200),
                     label = "locked_row_ink_color",
-                )
-                val checkBgColor by animateColorAsState(
-                    targetValue = if (row.isCompleted) InkCompleted else PaperCream,
-                    animationSpec = tween(durationMillis = 200),
-                    label = "locked_row_check_bg",
-                )
-                val checkBorderColor by animateColorAsState(
-                    targetValue = if (row.isCompleted) InkCompleted else InkMuted,
-                    animationSpec = tween(durationMillis = 200),
-                    label = "locked_row_check_border",
                 )
 
                 Row(
@@ -99,36 +86,18 @@ fun NotebookTaskRow(
                                 Modifier
                             },
                         )
+                        .semantics {
+                            toggleableState = ToggleableState(row.isCompleted)
+                        }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = "${row.rowIndex + 1}.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkMuted,
+                        color = colors.inkMuted,
                         modifier = Modifier.width(24.dp),
                     )
-
-                    // Ink circle check indicator
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(checkBgColor)
-                            .border(width = 1.25.dp, color = checkBorderColor, shape = CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (row.isCompleted) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = "Completed",
-                                tint = PaperCream,
-                                modifier = Modifier.size(13.dp),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
 
                     Text(
                         text = row.text,
@@ -172,7 +141,7 @@ fun NotebookTaskRow(
                     Text(
                         text = "${row.rowIndex + 1}.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (row.isEditing) InkBlueAccent else InkMuted.copy(alpha = 0.75f),
+                        color = if (row.isEditing) colors.accentPrimary else colors.inkMuted.copy(alpha = 0.75f),
                         modifier = Modifier.width(24.dp),
                     )
 
@@ -187,16 +156,16 @@ fun NotebookTaskRow(
                                     style = MaterialTheme.typography.bodyLarge.copy(
                                         fontStyle = FontStyle.Italic,
                                     ),
-                                    color = InkMuted.copy(alpha = 0.75f),
+                                    color = colors.inkMuted.copy(alpha = 0.75f),
                                 )
                             }
                             BasicTextField(
                                 value = row.draftText,
                                 onValueChange = { onDraftChange(row.rowIndex, it) },
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    color = InkPrimary,
+                                    color = colors.inkPrimary,
                                 ),
-                                cursorBrush = SolidColor(InkBlueAccent),
+                                cursorBrush = SolidColor(colors.accentPrimary),
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Sentences,
                                     imeAction = ImeAction.Done,
@@ -232,7 +201,7 @@ fun NotebookTaskRow(
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontStyle = FontStyle.Italic,
                             ),
-                            color = InkBlueAccent,
+                            color = colors.accentPrimary,
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -250,7 +219,7 @@ fun NotebookTaskRow(
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontStyle = FontStyle.Italic,
                                 ),
-                                color = InkMuted.copy(alpha = 0.6f),
+                                color = colors.inkMuted.copy(alpha = 0.6f),
                             )
                         }
                     }
@@ -260,7 +229,7 @@ fun NotebookTaskRow(
 
         HorizontalDivider(
             thickness = 1.dp,
-            color = RuledLine,
+            color = colors.ruledLine,
             modifier = Modifier.padding(start = 12.dp, end = 12.dp),
         )
     }
@@ -270,12 +239,13 @@ fun NotebookTaskRow(
 private fun ConfirmInkButton(
     onClick: () -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(CircleShape)
-            .background(InkBlueSoft)
-            .border(width = 1.dp, color = InkBlueAccent.copy(alpha = 0.35f), shape = CircleShape)
+            .background(colors.accentPrimarySoft)
+            .border(width = 1.dp, color = colors.accentPrimary.copy(alpha = 0.35f), shape = CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "Confirm and lock task" },
         contentAlignment = Alignment.Center,
@@ -283,7 +253,7 @@ private fun ConfirmInkButton(
         Icon(
             imageVector = Icons.Rounded.Check,
             contentDescription = null,
-            tint = InkBlueAccent,
+            tint = colors.accentPrimary,
             modifier = Modifier.size(18.dp),
         )
     }
