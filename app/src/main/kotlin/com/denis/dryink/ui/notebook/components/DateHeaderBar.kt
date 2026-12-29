@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.denis.dryink.ui.theme.DryInkTheme
@@ -198,6 +199,7 @@ fun DateHeaderBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val summaryText = if (totalWrittenCount == 0) {
@@ -211,6 +213,7 @@ fun DateHeaderBar(
                     fontStyle = if (totalWrittenCount == 0) FontStyle.Italic else FontStyle.Normal,
                 ),
                 color = colors.inkMuted,
+                textAlign = TextAlign.Center,
             )
         }
 
