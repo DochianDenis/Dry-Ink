@@ -82,6 +82,40 @@ object DryInkIcons {
         }.build()
     }
 
+    val Statistics: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Statistics",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            // Baseline rule
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4f, 19.5f)
+                lineTo(20f, 19.5f)
+            }
+            // Three ascending bars sitting flush on the baseline
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.4f,
+                strokeLineCap = StrokeCap.Round,
+            ) {
+                moveTo(7.5f, 18.2f)
+                lineTo(7.5f, 13.5f)
+                moveTo(12f, 18.2f)
+                lineTo(12f, 9.5f)
+                moveTo(16.5f, 18.2f)
+                lineTo(16.5f, 5.5f)
+            }
+        }.build()
+    }
+
     val ExportCsv: ImageVector by lazy {
         ImageVector.Builder(
             name = "ExportCsv",

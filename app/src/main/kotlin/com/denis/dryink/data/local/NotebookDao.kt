@@ -67,7 +67,7 @@ interface NotebookDao {
         GROUP BY dateEpochDay
         """,
     )
-    fun observeMonthSummaries(
+    fun observeDaySummaries(
         startEpochDay: Long,
         endEpochDay: Long,
     ): Flow<List<CalendarDaySummaryTuple>>

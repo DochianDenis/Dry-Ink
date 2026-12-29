@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 class RoomNotebookRepository(
@@ -49,10 +50,14 @@ class RoomNotebookRepository(
         }
     }
 
-    override fun observeMonthSummaries(yearMonth: YearMonth): Flow<Map<LocalDate, CalendarDaySummary>> {
-        val startEpoch = yearMonth.atDay(1).toEpochDay()
-        val endEpoch = yearMonth.atEndOfMonth().toEpochDay()
-        return dao.observeMonthSummaries(startEpoch, endEpoch).map { tuples ->
+    override fun observeDaySummaries(
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ): Flow<Map<LocalDate, CalendarDaySummary>> {
+        if (startDate.isAfter(endDate)) return flowOf(emptyMap())
+        val startEpoch = startDate.toEpochDay()
+        val endEpoch = endDate.toEpochDay()
+        return dao.observeDaySummaries(startEpoch, endEpoch).map { tuples ->
             tuples.associate { tuple ->
                 val date = LocalDate.ofEpochDay(tuple.dateEpochDay)
                 date to CalendarDaySummary(
@@ -63,6 +68,12 @@ class RoomNotebookRepository(
             }
         }
     }
+
+    override fun observeMonthSummaries(yearMonth: YearMonth): Flow<Map<LocalDate, CalendarDaySummary>> =
+        observeDaySummaries(
+            startDate = yearMonth.atDay(1),
+            endDate = yearMonth.atEndOfMonth(),
+        )
 
     override fun observeDefaultRowCount(): Flow<Int> =
         dao.observeLatestDefaultRowCount().map { stored ->
