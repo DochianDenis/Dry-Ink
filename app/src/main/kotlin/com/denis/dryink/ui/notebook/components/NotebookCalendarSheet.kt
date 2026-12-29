@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,16 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.denis.dryink.domain.CalendarDaySummary
-import com.denis.dryink.ui.theme.BookmarkBurgundy
-import com.denis.dryink.ui.theme.BookmarkBurgundySoft
-import com.denis.dryink.ui.theme.CompletedSage
-import com.denis.dryink.ui.theme.HeaderDoubleRule
-import com.denis.dryink.ui.theme.InkBlueAccent
-import com.denis.dryink.ui.theme.InkMuted
-import com.denis.dryink.ui.theme.InkPrimary
-import com.denis.dryink.ui.theme.InkSecondary
-import com.denis.dryink.ui.theme.PaperCream
-import com.denis.dryink.ui.theme.RuledLine
+import com.denis.dryink.ui.theme.DryInkTheme
+import com.denis.dryink.ui.theme.SyncDialogSystemBars
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -71,15 +64,22 @@ fun NotebookCalendarSheet(
     onJumpToToday: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = DryInkTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = PaperCream,
-        contentColor = InkPrimary,
+        containerColor = colors.sheetSurface,
+        contentColor = colors.inkPrimary,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = colors.inkMuted.copy(alpha = 0.45f),
+            )
+        },
     ) {
+        SyncDialogSystemBars(isDark = colors.isDark)
         NotebookCalendarContent(
             calendarMonth = calendarMonth,
             selectedDate = selectedDate,
@@ -109,6 +109,8 @@ fun NotebookCalendarContent(
     onJumpToToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = DryInkTheme.colors
+
     Column(
         modifier = modifier.padding(horizontal = 20.dp),
     ) {
@@ -122,7 +124,7 @@ fun NotebookCalendarContent(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                     contentDescription = "Previous month",
-                    tint = InkPrimary,
+                    tint = colors.inkPrimary,
                 )
             }
 
@@ -130,17 +132,17 @@ fun NotebookCalendarContent(
                 Text(
                     text = calendarMonth.format(MonthTitleFormatter),
                     style = MaterialTheme.typography.titleMedium,
-                    color = InkPrimary,
+                    color = colors.inkPrimary,
                 )
                 if (calendarMonth != YearMonth.from(today) || selectedDate != today) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Jump to Today",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BookmarkBurgundy,
+                        color = colors.accentSecondary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(BookmarkBurgundySoft)
+                            .background(colors.accentSecondarySoft)
                             .clickable(role = Role.Button, onClick = onJumpToToday)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     )
@@ -151,13 +153,13 @@ fun NotebookCalendarContent(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = "Next month",
-                    tint = InkPrimary,
+                    tint = colors.inkPrimary,
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider(thickness = 1.dp, color = HeaderDoubleRule)
+        HorizontalDivider(thickness = 1.dp, color = colors.headerDoubleRule)
         Spacer(modifier = Modifier.height(12.dp))
 
         // Weekday headings (Mon..Sun)
@@ -166,7 +168,7 @@ fun NotebookCalendarContent(
                 Text(
                     text = dayName,
                     style = MaterialTheme.typography.labelSmall,
-                    color = InkMuted,
+                    color = colors.inkMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
@@ -211,7 +213,7 @@ fun NotebookCalendarContent(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(thickness = 1.dp, color = RuledLine)
+        HorizontalDivider(thickness = 1.dp, color = colors.ruledLine)
         Spacer(modifier = Modifier.height(10.dp))
 
         // Subtle legend
@@ -220,9 +222,9 @@ fun NotebookCalendarContent(
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LegendDot(color = InkPrimary, label = "Tasks")
-            LegendDot(color = CompletedSage, label = "All done")
-            LegendRing(color = BookmarkBurgundy, label = "Today")
+            LegendDot(color = colors.inkPrimary, label = "Tasks")
+            LegendDot(color = colors.completedAccent, label = "All done")
+            LegendRing(color = colors.accentSecondary, label = "Today")
         }
     }
 }
@@ -237,15 +239,16 @@ private fun CalendarDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = DryInkTheme.colors
     val bgColor = when {
-        isSelected -> InkBlueAccent
+        isSelected -> colors.accentPrimary
         else -> Color.Transparent
     }
     val textColor = when {
-        isSelected -> PaperCream
-        isToday -> BookmarkBurgundy
-        isPast -> InkSecondary
-        else -> InkPrimary
+        isSelected -> colors.onAccentPrimary
+        isToday -> colors.accentSecondary
+        isPast -> colors.inkSecondary
+        else -> colors.inkPrimary
     }
 
     Column(
@@ -255,7 +258,7 @@ private fun CalendarDayCell(
             .background(bgColor)
             .then(
                 if (isToday && !isSelected) {
-                    Modifier.border(width = 1.25.dp, color = BookmarkBurgundy, shape = CircleShape)
+                    Modifier.border(width = 1.25.dp, color = colors.accentSecondary, shape = CircleShape)
                 } else {
                     Modifier
                 },
@@ -276,9 +279,9 @@ private fun CalendarDayCell(
 
         val dotColor = when {
             summary == null || !summary.hasTasks -> Color.Transparent
-            isSelected -> PaperCream
-            summary.allCompleted -> CompletedSage
-            else -> InkPrimary
+            isSelected -> colors.onAccentPrimary
+            summary.allCompleted -> colors.completedAccent
+            else -> colors.inkPrimary
         }
         Box(
             modifier = Modifier
@@ -291,6 +294,7 @@ private fun CalendarDayCell(
 
 @Composable
 private fun LegendDot(color: Color, label: String) {
+    val colors = DryInkTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -304,13 +308,14 @@ private fun LegendDot(color: Color, label: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = InkMuted,
+            color = colors.inkMuted,
         )
     }
 }
 
 @Composable
 private fun LegendRing(color: Color, label: String) {
+    val colors = DryInkTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -323,7 +328,7 @@ private fun LegendRing(color: Color, label: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = InkMuted,
+            color = colors.inkMuted,
         )
     }
 }

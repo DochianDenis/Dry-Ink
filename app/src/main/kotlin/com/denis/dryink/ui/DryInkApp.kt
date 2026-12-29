@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.denis.dryink.domain.AppTheme
 import com.denis.dryink.ui.components.DryInkIcons
 import com.denis.dryink.ui.notebook.NotebookRoute
 import com.denis.dryink.ui.notebook.NotebookViewModel
@@ -54,13 +56,7 @@ import com.denis.dryink.ui.settings.SettingsRoute
 import com.denis.dryink.ui.settings.SettingsViewModel
 import com.denis.dryink.ui.statistics.StatisticsRoute
 import com.denis.dryink.ui.statistics.StatisticsViewModel
-import com.denis.dryink.ui.theme.CoverDesk
 import com.denis.dryink.ui.theme.DryInkTheme
-import com.denis.dryink.ui.theme.InkBlueAccent
-import com.denis.dryink.ui.theme.InkBlueSoft
-import com.denis.dryink.ui.theme.InkMuted
-import com.denis.dryink.ui.theme.PaperBorder
-import com.denis.dryink.ui.theme.PaperCream
 
 enum class AppTab(val label: String) {
     NOTEBOOK("Notebook"),
@@ -74,10 +70,15 @@ fun DryInkApp(
     statisticsViewModel: StatisticsViewModel,
     settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
+    onThemeChanged: (AppTheme) -> Unit = {},
 ) {
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     var activeTab by rememberSaveable { mutableStateOf(AppTab.NOTEBOOK) }
     val context = LocalContext.current
+
+    LaunchedEffect(settingsState.selectedTheme) {
+        onThemeChanged(settingsState.selectedTheme)
+    }
 
     // Keep date-dependent screens in sync when midnight passes or system date/timezone changes.
     DisposableEffect(context, notebookViewModel, statisticsViewModel) {
@@ -105,9 +106,10 @@ fun DryInkApp(
     }
 
     DryInkTheme(appTheme = settingsState.selectedTheme) {
+        val colors = DryInkTheme.colors
         Scaffold(
             modifier = modifier.fillMaxSize(),
-            containerColor = CoverDesk,
+            containerColor = colors.coverDesk,
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 DryInkBottomTabBar(
@@ -164,19 +166,20 @@ internal fun DryInkBottomTabBar(
     onSelectTab: (AppTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = DryInkTheme.colors
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(CoverDesk)
+            .background(colors.coverDesk)
             .navigationBarsPadding()
             .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 8.dp),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            color = PaperCream,
-            shadowElevation = 2.dp,
-            border = BorderStroke(1.dp, PaperBorder),
+            color = colors.bottomBarSurface,
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+            border = BorderStroke(1.dp, colors.paperBorder),
         ) {
             Row(
                 modifier = Modifier
@@ -219,8 +222,9 @@ private fun TabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bgColor = if (isSelected) InkBlueSoft else Color.Transparent
-    val contentColor = if (isSelected) InkBlueAccent else InkMuted
+    val colors = DryInkTheme.colors
+    val bgColor = if (isSelected) colors.accentPrimarySoft else Color.Transparent
+    val contentColor = if (isSelected) colors.accentPrimary else colors.inkMuted
 
     Column(
         modifier = modifier

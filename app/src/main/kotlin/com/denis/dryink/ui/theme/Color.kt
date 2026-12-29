@@ -1,23 +1,162 @@
 package com.denis.dryink.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import com.denis.dryink.domain.AppTheme
+
+@Immutable
+data class DryInkColors(
+    val isDark: Boolean,
+    val coverDesk: Color,
+    val paperSurface: Color,
+    val bottomBarSurface: Color,
+    val sheetSurface: Color,
+    val dialogSurface: Color,
+    val cardTint: Color,
+    val actionRowSurface: Color,
+    val paperBorder: Color,
+    val ruledLine: Color,
+    val headerDoubleRule: Color,
+    val inkPrimary: Color,
+    val inkSecondary: Color,
+    val inkMuted: Color,
+    val inkCompleted: Color,
+    val accentPrimary: Color,
+    val accentPrimarySoft: Color,
+    val onAccentPrimary: Color,
+    val accentSecondary: Color,
+    val accentSecondarySoft: Color,
+    val completedAccent: Color,
+    val heroCardBackground: Color,
+    val heroCardBorder: Color,
+    val heroProgressTrack: Color,
+    val statCardBackground: Color,
+    val statProgressTrack: Color,
+    val selectedThemeBackground: Color,
+    val unselectedThemeBackground: Color,
+    val settingsCardBackground: Color,
+    val swatchColors: List<Color>,
+)
 
 // Classic Moleskine / Archival Pocket Notebook palette
-val CoverDesk = Color(0xFFE8E0D1)
-val PaperCream = Color(0xFFFAF6EE)
-val PaperSpineShadow = Color(0xFFEFE8DA)
-val PaperBorder = Color(0xFFD8CEBC)
-val RuledLine = Color(0xFFE2D8C6)
-val HeaderDoubleRule = Color(0xFFC8B9A1)
+val ClassicPaperColors = DryInkColors(
+    isDark = false,
+    coverDesk = Color(0xFFE8E0D1),
+    paperSurface = Color(0xFFFAF6EE),
+    bottomBarSurface = Color(0xFFFAF6EE),
+    sheetSurface = Color(0xFFFAF6EE),
+    dialogSurface = Color(0xFFFAF6EE),
+    cardTint = Color(0xFFEEE7DA),
+    actionRowSurface = Color(0xFFFAF6EE),
+    paperBorder = Color(0xFFD8CEBC),
+    ruledLine = Color(0xFFE2D8C6),
+    headerDoubleRule = Color(0xFFC8B9A1),
+    inkPrimary = Color(0xFF231F1B),
+    inkSecondary = Color(0xFF6B6258),
+    inkMuted = Color(0xFF9B9183),
+    inkCompleted = Color(0xFF93897C),
+    accentPrimary = Color(0xFF2E4A62),
+    accentPrimarySoft = Color(0xFFE4EBF0),
+    onAccentPrimary = Color(0xFFFAF6EE),
+    accentSecondary = Color(0xFF8E3B3B),
+    accentSecondarySoft = Color(0xFFF3E4E2),
+    completedAccent = Color(0xFF476A54),
+    heroCardBackground = Color(0xFFE4EBF0).copy(alpha = 0.55f),
+    heroCardBorder = Color(0xFF2E4A62).copy(alpha = 0.35f),
+    heroProgressTrack = Color(0xFFFAF6EE).copy(alpha = 0.9f),
+    statCardBackground = Color(0xFFEEE7DA).copy(alpha = 0.55f),
+    statProgressTrack = Color(0xFFE2D8C6),
+    selectedThemeBackground = Color(0xFFE4EBF0).copy(alpha = 0.6f),
+    unselectedThemeBackground = Color(0xFFEEE7DA).copy(alpha = 0.45f),
+    settingsCardBackground = Color(0xFFEEE7DA).copy(alpha = 0.55f),
+    swatchColors = listOf(
+        Color(0xFFFAF6EE),
+        Color(0xFFE8E0D1),
+        Color(0xFF2E4A62),
+        Color(0xFF8E3B3B),
+    ),
+)
 
-val InkPrimary = Color(0xFF231F1B)
-val InkSecondary = Color(0xFF6B6258)
-val InkMuted = Color(0xFF9B9183)
-val InkCompleted = Color(0xFF93897C)
+// Crisp plain white paper palette
+val WhitePaperColors = DryInkColors(
+    isDark = false,
+    coverDesk = Color(0xFFF0F1F4),
+    paperSurface = Color(0xFFFFFFFF),
+    bottomBarSurface = Color(0xFFFFFFFF),
+    sheetSurface = Color(0xFFFFFFFF),
+    dialogSurface = Color(0xFFFFFFFF),
+    cardTint = Color(0xFFF3F4F6),
+    actionRowSurface = Color(0xFFFFFFFF),
+    paperBorder = Color(0xFFD8DCE2),
+    ruledLine = Color(0xFFE7EAEE),
+    headerDoubleRule = Color(0xFFC4CAD2),
+    inkPrimary = Color(0xFF16181D),
+    inkSecondary = Color(0xFF525864),
+    inkMuted = Color(0xFF737A86),
+    inkCompleted = Color(0xFF8D94A0),
+    accentPrimary = Color(0xFF1E4D7B),
+    accentPrimarySoft = Color(0xFFEBF2F9),
+    onAccentPrimary = Color(0xFFFFFFFF),
+    accentSecondary = Color(0xFFB53B3B),
+    accentSecondarySoft = Color(0xFFFCECEC),
+    completedAccent = Color(0xFF2E6F4E),
+    heroCardBackground = Color(0xFFEBF2F9).copy(alpha = 0.75f),
+    heroCardBorder = Color(0xFF1E4D7B).copy(alpha = 0.28f),
+    heroProgressTrack = Color(0xFFFFFFFF),
+    statCardBackground = Color(0xFFF7F8FA),
+    statProgressTrack = Color(0xFFE2E6EC),
+    selectedThemeBackground = Color(0xFFEBF2F9).copy(alpha = 0.8f),
+    unselectedThemeBackground = Color(0xFFF7F8FA),
+    settingsCardBackground = Color(0xFFF7F8FA),
+    swatchColors = listOf(
+        Color(0xFFFFFFFF),
+        Color(0xFFE7EAEE),
+        Color(0xFF1E4D7B),
+        Color(0xFFB53B3B),
+    ),
+)
 
-val InkBlueAccent = Color(0xFF2E4A62)
-val InkBlueSoft = Color(0xFFE4EBF0)
-val BookmarkBurgundy = Color(0xFF8E3B3B)
-val BookmarkBurgundySoft = Color(0xFFF3E4E2)
-val CompletedSage = Color(0xFF476A54)
-val ArchiveTint = Color(0xFFEEE7DA)
+// True-black OLED dark mode palette
+val OledDarkColors = DryInkColors(
+    isDark = true,
+    coverDesk = Color(0xFF000000),
+    paperSurface = Color(0xFF000000),
+    bottomBarSurface = Color(0xFF090B0E),
+    sheetSurface = Color(0xFF0B0D11),
+    dialogSurface = Color(0xFF101318),
+    cardTint = Color(0xFF14181F),
+    actionRowSurface = Color(0xFF0A0C10),
+    paperBorder = Color(0xFF272C35),
+    ruledLine = Color(0xFF1B1F27),
+    headerDoubleRule = Color(0xFF343B47),
+    inkPrimary = Color(0xFFF3F5F8),
+    inkSecondary = Color(0xFFB0B8C5),
+    inkMuted = Color(0xFF7D8695),
+    inkCompleted = Color(0xFF636C7A),
+    accentPrimary = Color(0xFF6CB4EE),
+    accentPrimarySoft = Color(0xFF112438),
+    onAccentPrimary = Color(0xFF051320),
+    accentSecondary = Color(0xFFE87474),
+    accentSecondarySoft = Color(0xFF2D1418),
+    completedAccent = Color(0xFF68C28E),
+    heroCardBackground = Color(0xFF0B1927),
+    heroCardBorder = Color(0xFF6CB4EE).copy(alpha = 0.38f),
+    heroProgressTrack = Color(0xFF1A2F44),
+    statCardBackground = Color(0xFF0B0D11),
+    statProgressTrack = Color(0xFF1E232B),
+    selectedThemeBackground = Color(0xFF0F2133),
+    unselectedThemeBackground = Color(0xFF0B0D11),
+    settingsCardBackground = Color(0xFF0B0D11),
+    swatchColors = listOf(
+        Color(0xFF000000),
+        Color(0xFF272C35),
+        Color(0xFF6CB4EE),
+        Color(0xFFE87474),
+    ),
+)
+
+fun dryInkColorsFor(appTheme: AppTheme): DryInkColors = when (appTheme) {
+    AppTheme.CLASSIC_PAPER -> ClassicPaperColors
+    AppTheme.WHITE_PAPER -> WhitePaperColors
+    AppTheme.OLED_DARK -> OledDarkColors
+}

@@ -29,22 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.denis.dryink.ui.theme.ArchiveTint
-import com.denis.dryink.ui.theme.BookmarkBurgundy
-import com.denis.dryink.ui.theme.BookmarkBurgundySoft
-import com.denis.dryink.ui.theme.HeaderDoubleRule
-import com.denis.dryink.ui.theme.InkBlueAccent
-import com.denis.dryink.ui.theme.InkBlueSoft
-import com.denis.dryink.ui.theme.InkMuted
-import com.denis.dryink.ui.theme.InkPrimary
-import com.denis.dryink.ui.theme.InkSecondary
-import com.denis.dryink.ui.theme.RuledLine
+import com.denis.dryink.ui.theme.DryInkTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -62,9 +54,9 @@ fun DateHeaderBar(
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
     onOpenCalendar: () -> Unit,
-    onJumpToToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = DryInkTheme.colors
     val isToday = selectedDate == today
     val isFuture = selectedDate.isAfter(today)
 
@@ -91,14 +83,14 @@ fun DateHeaderBar(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                     contentDescription = null,
-                    tint = InkPrimary,
+                    tint = colors.inkPrimary,
                     modifier = Modifier.size(26.dp),
                 )
             }
 
             VerticalDivider(
                 thickness = 1.dp,
-                color = RuledLine,
+                color = colors.ruledLine,
                 modifier = Modifier.padding(vertical = 10.dp),
             )
 
@@ -122,7 +114,7 @@ fun DateHeaderBar(
                     Text(
                         text = selectedDate.format(DateHeadlineFormatter),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = InkPrimary,
+                        color = colors.inkPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -130,7 +122,7 @@ fun DateHeaderBar(
                     Icon(
                         imageVector = Icons.Rounded.DateRange,
                         contentDescription = null,
-                        tint = InkMuted,
+                        tint = colors.inkMuted,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -144,25 +136,25 @@ fun DateHeaderBar(
                     Text(
                         text = selectedDate.year.toString(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkMuted,
+                        color = colors.inkMuted,
                     )
 
                     when {
                         isToday -> StatusChip(
                             label = "Today",
-                            background = BookmarkBurgundySoft,
-                            contentColor = BookmarkBurgundy,
+                            background = colors.accentSecondarySoft,
+                            contentColor = colors.accentSecondary,
                         )
                         isReadOnly -> StatusChip(
                             label = "Archive",
-                            background = ArchiveTint,
-                            contentColor = InkSecondary,
+                            background = colors.cardTint,
+                            contentColor = colors.inkSecondary,
                             showLock = true,
                         )
                         isFuture -> StatusChip(
                             label = "Planned",
-                            background = InkBlueSoft,
-                            contentColor = InkBlueAccent,
+                            background = colors.accentPrimarySoft,
+                            contentColor = colors.accentPrimary,
                         )
                     }
                 }
@@ -170,7 +162,7 @@ fun DateHeaderBar(
 
             VerticalDivider(
                 thickness = 1.dp,
-                color = RuledLine,
+                color = colors.ruledLine,
                 modifier = Modifier.padding(vertical = 10.dp),
             )
 
@@ -190,61 +182,47 @@ fun DateHeaderBar(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = InkPrimary,
+                    tint = colors.inkPrimary,
                     modifier = Modifier.size(26.dp),
                 )
             }
         }
 
         // Classic double ruled header separator
-        HorizontalDivider(thickness = 1.dp, color = HeaderDoubleRule)
+        HorizontalDivider(thickness = 1.dp, color = colors.headerDoubleRule)
         Spacer(modifier = Modifier.height(2.dp))
-        HorizontalDivider(thickness = 0.75.dp, color = RuledLine)
+        HorizontalDivider(thickness = 0.75.dp, color = colors.ruledLine)
 
-        // Quiet sub-header bar: task progress + quick Jump to Today
+        // Quiet sub-header bar: task progress or Empty Page
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val summaryText = when {
-                totalWrittenCount == 0 && isReadOnly -> "Empty page"
-                totalWrittenCount == 0 -> "DryInk"
-                else -> "$completedCount / $totalWrittenCount done"
+            val summaryText = if (totalWrittenCount == 0) {
+                "Empty Page"
+            } else {
+                "$completedCount / $totalWrittenCount done"
             }
             Text(
                 text = summaryText,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontStyle = if (totalWrittenCount == 0) FontStyle.Italic else FontStyle.Normal,
                 ),
-                color = InkMuted,
+                color = colors.inkMuted,
             )
-
-            if (!isToday) {
-                Text(
-                    text = "Back to Today",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = BookmarkBurgundy,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(BookmarkBurgundySoft)
-                        .clickable(role = Role.Button, onClick = onJumpToToday)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-            }
         }
 
-        HorizontalDivider(thickness = 1.dp, color = RuledLine)
+        HorizontalDivider(thickness = 1.dp, color = colors.ruledLine)
     }
 }
 
 @Composable
 private fun StatusChip(
     label: String,
-    background: androidx.compose.ui.graphics.Color,
-    contentColor: androidx.compose.ui.graphics.Color,
+    background: Color,
+    contentColor: Color,
     showLock: Boolean = false,
 ) {
     Row(

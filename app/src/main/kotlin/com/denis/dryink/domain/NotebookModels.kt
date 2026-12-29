@@ -29,11 +29,25 @@ enum class AppTheme(
     val id: String,
     val displayName: String,
     val description: String,
+    val isDark: Boolean = false,
 ) {
     CLASSIC_PAPER(
         id = "classic_paper",
         displayName = "Classic Paper",
         description = "Warm cream pages with archival ink",
+        isDark = false,
+    ),
+    WHITE_PAPER(
+        id = "white_paper",
+        displayName = "White Paper",
+        description = "Crisp plain white sheet with dark ink",
+        isDark = false,
+    ),
+    OLED_DARK(
+        id = "oled_dark",
+        displayName = "OLED Dark",
+        description = "True-black dark mode with high-contrast ink",
+        isDark = true,
     ),
     ;
 

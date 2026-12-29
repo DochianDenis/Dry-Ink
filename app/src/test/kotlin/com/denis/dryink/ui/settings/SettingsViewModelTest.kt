@@ -60,11 +60,48 @@ class SettingsViewModelTest {
         assertEquals(3, state.minRows)
         assertEquals(12, state.maxRows)
         assertEquals(AppTheme.CLASSIC_PAPER, state.selectedTheme)
-        assertEquals(listOf(AppTheme.CLASSIC_PAPER), state.availableThemes)
+        assertEquals(
+            listOf(AppTheme.CLASSIC_PAPER, AppTheme.WHITE_PAPER, AppTheme.OLED_DARK),
+            state.availableThemes,
+        )
         assertNull(state.feedback)
         assertNull(state.pendingImportBackup)
         assertFalse(state.isDeleteHistoryDialogOpen)
         assertEquals("dryink-backup-2026-12-27.csv", vm.suggestedBackupFileName())
+        job.cancel()
+    }
+
+    @Test
+    fun selectTheme_updatesStateAndPersistsAcrossNewViewModelInstance() = runTest {
+        val repo = RoomNotebookRepository(InMemoryNotebookDao())
+        val themePrefs = FakeThemePreferences()
+        val vm = SettingsViewModel(repo, themePrefs, { fixedToday }, testDispatcher)
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.uiState.collect()
+        }
+        advanceUntilIdle()
+
+        vm.selectTheme(AppTheme.WHITE_PAPER)
+        advanceUntilIdle()
+        assertEquals(AppTheme.WHITE_PAPER, vm.uiState.value.selectedTheme)
+        assertEquals(AppTheme.WHITE_PAPER, themePrefs.getTheme())
+
+        vm.selectTheme(AppTheme.OLED_DARK)
+        advanceUntilIdle()
+        assertEquals(AppTheme.OLED_DARK, vm.uiState.value.selectedTheme)
+        assertEquals(AppTheme.OLED_DARK, themePrefs.getTheme())
+
+        // Simulate app restart with a fresh ViewModel reading persisted preference
+        val restartedVm = SettingsViewModel(repo, themePrefs, { fixedToday }, testDispatcher)
+        assertEquals(AppTheme.OLED_DARK, restartedVm.uiState.value.selectedTheme)
+        assertEquals(AppTheme.CLASSIC_PAPER, AppTheme.fromId("classic_paper"))
+        assertEquals(AppTheme.WHITE_PAPER, AppTheme.fromId("white_paper"))
+        assertEquals(AppTheme.OLED_DARK, AppTheme.fromId("oled_dark"))
+        assertEquals(AppTheme.CLASSIC_PAPER, AppTheme.fromId("unknown_theme"))
+        assertEquals(AppTheme.CLASSIC_PAPER, AppTheme.fromId(null))
+        assertFalse(AppTheme.CLASSIC_PAPER.isDark)
+        assertFalse(AppTheme.WHITE_PAPER.isDark)
+        assertTrue(AppTheme.OLED_DARK.isDark)
         job.cancel()
     }
 
